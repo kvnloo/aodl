@@ -26,6 +26,7 @@ from aodl_contract import Issue, validate  # noqa: E402
 
 PEER_KINDS = frozenset({"executor", "task", "model", "service"})
 REVIEW_RELATIONS = frozenset({"verification", "critique"})
+NON_RUNNABLE_KINDS = frozenset({"humanGate", "memory", "artifact", "stateStore"})
 STATUS_DRY_RUN = "dry-run"
 STATUS_UNCLAIMED = "dry-run-unclaimed"
 
@@ -135,10 +136,57 @@ def _unsupported(doc: dict[str, object]) -> list[Issue]:
     return issues
 
 
+def _delegation_waves(
+    tasks: list[dict[str, object]],
+    edges: list[dict[str, object]],
+    ids: dict[str, str],
+) -> list[dict[str, object]]:
+    """Deterministic parallel wave schedule over runnable tasks (parents + review dependencies)."""
+    runnable = {
+        str(t["id"]): t
+        for t in tasks
+        if t.get("kind") not in NON_RUNNABLE_KINDS and isinstance(t.get("id"), str)
+    }
+    deps: dict[str, set[str]] = {
+        tid: {str(p) for p in _as_list(t.get("parents")) if str(p) in runnable and str(p) != tid}
+        for tid, t in runnable.items()
+    }
+    for tid, t in runnable.items():
+        for child in _as_list(t.get("reviewChildren")):
+            cid = str(child)
+            if cid in runnable and cid != tid:
+                deps[cid].add(tid)
+    for edge in edges:
+        if edge.get("relation") in {"delegation", "verification", "critique"}:
+            frm = edge.get("from")
+            to = edge.get("to")
+            if isinstance(frm, str) and isinstance(to, str) and frm in ids and to in ids:
+                fid, tid = ids[frm], ids[to]
+                if fid in runnable and tid in runnable and fid != tid:
+                    deps[tid].add(fid)
+
+    waves: list[dict[str, object]] = []
+    done: set[str] = set()
+    remaining = set(runnable)
+    wave_num = 1
+    while remaining:
+        ready = sorted(tid for tid in remaining if deps[tid] <= done)
+        if not ready:
+            ready = sorted(remaining)
+        waves.append({"wave": wave_num, "tasks": ready})
+        done.update(ready)
+        remaining.difference_update(ready)
+        wave_num += 1
+    return waves
+
+
 def _project(doc: dict[str, object]) -> dict[str, object]:
     graph = _as_dict(doc.get("intentGraph"))
     nodes = _node_map(graph)
     edges = _edges(graph)
+    policies = _as_dict(doc.get("policies"))
+    delegation = _as_dict(policies.get("delegation")) if isinstance(policies.get("delegation"), dict) else None
+    route_bindings = _as_dict(delegation.get("routes")) if delegation else {}
     source_hash = _source_hash(doc)
     ids = {ident: _kanban_id(source_hash, ident) for ident in nodes}
 
@@ -170,9 +218,21 @@ def _project(doc: dict[str, object]) -> dict[str, object]:
             task["harness"] = harness
         task["parents"] = sorted(set(parents[ident]))
         task["reviewChildren"] = sorted(set(reviews[ident]))
+        binding = _as_dict(route_bindings.get(ident))
+        if binding:
+            route = binding.get("route")
+            if isinstance(route, str):
+                task["route"] = route
+                if route.startswith("ask-"):
+                    task["askLocked"] = True
+            if binding.get("explicitAsk") is True:
+                task["explicitAsk"] = True
+            for key in ("advisor", "profile", "tier", "public", "private"):
+                if key in binding and binding[key] is not None:
+                    task[key] = binding[key]
         tasks.append(task)
 
-    return {
+    plan: dict[str, object] = {
         "compiler": "hermes",
         "profile": "hermes",
         "status": STATUS_DRY_RUN,
@@ -183,6 +243,16 @@ def _project(doc: dict[str, object]) -> dict[str, object]:
         "idempotencyKey": _idempotency_key(doc, source_hash),
         "tasks": tasks,
     }
+    if delegation is not None:
+        del_meta: dict[str, object] = {
+            "backend": delegation.get("backend") or "ledger-router",
+            "defaultRoute": delegation.get("defaultRoute") or "auto",
+            "waves": _delegation_waves(tasks, edges, ids),
+        }
+        if isinstance(delegation.get("preset"), str):
+            del_meta["preset"] = delegation["preset"]
+        plan["delegation"] = del_meta
+    return plan
 
 
 def compile_document(doc: object) -> tuple[dict[str, object] | None, list[Issue]]:

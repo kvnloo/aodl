@@ -25,6 +25,7 @@ The three objects stay distinct. Dry-run emits `plan`. It does not overwrite `in
 | `data` into `memory` / `tool` | not a parent; allowed on the intent-contract loop |
 | `observation` | learning / C(RAID) D→R; not a parent |
 | `delegation` | not a Kanban parent |
+| `policies.delegation` | optional named route bindings (`route`, `profile`, `advisor`, `tier`) projected onto compiled tasks plus topological `delegation.waves` for Hermes `advanced-delegation` (`model_map` / `profile_routes`) and `ledger-router`. `ask-*` routes fail closed without `explicitAsk: true` and `askReason`; credentials and routes on `humanGate`/`memory` fail closed. |
 | `message` | **stop** |
 | mesh silhouette or `policies.kinds` `mesh` | **stop** (no HOTL kind named mesh; peer density is visualization-only) |
 | `policies.kinds` / `policies.auction` | **stop** |

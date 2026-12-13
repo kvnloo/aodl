@@ -1,0 +1,221 @@
+{
+  "specVersion": "0.2",
+  "graphId": "delegation-council",
+  "revision": 0,
+  "intentGraph": {
+    "nodes": [
+      {
+        "id": "intent",
+        "kind": "task",
+        "ports": [
+          {"id": "in", "direction": "in", "schema": "Task"},
+          {"id": "out", "direction": "out", "schema": "Task"}
+        ],
+        "capabilities": ["execute"],
+        "authorityCeiling": ["execute"],
+        "lifecycle": "declared"
+      },
+      {
+        "id": "seat_astra",
+        "kind": "executor",
+        "harness": "codex",
+        "ports": [
+          {"id": "in", "direction": "in", "schema": "Task"},
+          {"id": "out", "direction": "out", "schema": "Task"}
+        ],
+        "capabilities": ["execute"],
+        "authorityCeiling": ["execute"],
+        "lifecycle": "declared"
+      },
+      {
+        "id": "seat_opus",
+        "kind": "executor",
+        "harness": "claude",
+        "ports": [
+          {"id": "in", "direction": "in", "schema": "Task"},
+          {"id": "out", "direction": "out", "schema": "Task"}
+        ],
+        "capabilities": ["execute"],
+        "authorityCeiling": ["execute"],
+        "lifecycle": "declared"
+      },
+      {
+        "id": "seat_neon",
+        "kind": "executor",
+        "harness": "hermes",
+        "ports": [
+          {"id": "in", "direction": "in", "schema": "Task"},
+          {"id": "out", "direction": "out", "schema": "Task"}
+        ],
+        "capabilities": ["execute"],
+        "authorityCeiling": ["execute"],
+        "lifecycle": "declared"
+      },
+      {
+        "id": "chair",
+        "kind": "task",
+        "ports": [
+          {"id": "in", "direction": "in", "schema": "Task"},
+          {"id": "out", "direction": "out", "schema": "Task"}
+        ],
+        "capabilities": ["execute"],
+        "authorityCeiling": ["execute"],
+        "lifecycle": "declared"
+      },
+      {
+        "id": "verify",
+        "kind": "verifier",
+        "ports": [
+          {"id": "in", "direction": "in", "schema": "Task"},
+          {"id": "out", "direction": "out", "schema": "Task"}
+        ],
+        "capabilities": ["execute"],
+        "authorityCeiling": ["execute"],
+        "lifecycle": "declared"
+      },
+      {
+        "id": "operator",
+        "kind": "humanGate",
+        "ports": [
+          {"id": "in", "direction": "in", "schema": "Task"},
+          {"id": "out", "direction": "out", "schema": "Task"}
+        ],
+        "capabilities": ["approve"],
+        "authorityCeiling": ["approve"],
+        "lifecycle": "declared"
+      }
+    ],
+    "edges": [
+      {
+        "id": "e-intent-astra",
+        "relation": "dependency",
+        "from": "intent",
+        "to": "seat_astra",
+        "fromPort": "out",
+        "toPort": "in",
+        "delivery": {"order": "ordered", "idempotent": true, "timeoutMs": 60000, "maxRetries": 0},
+        "authority": {"grant": ["execute"], "delegationDepth": 0},
+        "provenance": {"sourceHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
+      },
+      {
+        "id": "e-intent-opus",
+        "relation": "dependency",
+        "from": "intent",
+        "to": "seat_opus",
+        "fromPort": "out",
+        "toPort": "in",
+        "delivery": {"order": "ordered", "idempotent": true, "timeoutMs": 60000, "maxRetries": 0},
+        "authority": {"grant": ["execute"], "delegationDepth": 0},
+        "provenance": {"sourceHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
+      },
+      {
+        "id": "e-intent-neon",
+        "relation": "dependency",
+        "from": "intent",
+        "to": "seat_neon",
+        "fromPort": "out",
+        "toPort": "in",
+        "delivery": {"order": "ordered", "idempotent": true, "timeoutMs": 60000, "maxRetries": 0},
+        "authority": {"grant": ["execute"], "delegationDepth": 0},
+        "provenance": {"sourceHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
+      },
+      {
+        "id": "e-astra-chair",
+        "relation": "dependency",
+        "from": "seat_astra",
+        "to": "chair",
+        "fromPort": "out",
+        "toPort": "in",
+        "delivery": {"order": "ordered", "idempotent": true, "timeoutMs": 60000, "maxRetries": 0},
+        "authority": {"grant": ["execute"], "delegationDepth": 0},
+        "provenance": {"sourceHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
+      },
+      {
+        "id": "e-opus-chair",
+        "relation": "dependency",
+        "from": "seat_opus",
+        "to": "chair",
+        "fromPort": "out",
+        "toPort": "in",
+        "delivery": {"order": "ordered", "idempotent": true, "timeoutMs": 60000, "maxRetries": 0},
+        "authority": {"grant": ["execute"], "delegationDepth": 0},
+        "provenance": {"sourceHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
+      },
+      {
+        "id": "e-neon-chair",
+        "relation": "dependency",
+        "from": "seat_neon",
+        "to": "chair",
+        "fromPort": "out",
+        "toPort": "in",
+        "delivery": {"order": "ordered", "idempotent": true, "timeoutMs": 60000, "maxRetries": 0},
+        "authority": {"grant": ["execute"], "delegationDepth": 0},
+        "provenance": {"sourceHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
+      },
+      {
+        "id": "e-chair-verify",
+        "relation": "verification",
+        "from": "chair",
+        "to": "verify",
+        "fromPort": "out",
+        "toPort": "in",
+        "delivery": {"order": "ordered", "idempotent": true, "timeoutMs": 60000, "maxRetries": 1},
+        "authority": {"grant": ["execute"], "delegationDepth": 0},
+        "provenance": {"sourceHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
+      },
+      {
+        "id": "e-verify-operator",
+        "relation": "control",
+        "from": "verify",
+        "to": "operator",
+        "fromPort": "out",
+        "toPort": "in",
+        "delivery": {"order": "ordered", "idempotent": true, "timeoutMs": 60000, "maxRetries": 0},
+        "authority": {"grant": ["approve"], "delegationDepth": 0},
+        "provenance": {"sourceHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
+      }
+    ]
+  },
+  "policies": {
+    "kinds": ["fanout", "reducer", "human_gate"],
+    "fanIn": "reducer",
+    "reducer": "chair",
+    "dynamic": {"allowed": false, "maxChildren": 0, "maxDepth": 0},
+    "delegation": {
+      "backend": "ledger-router",
+      "preset": "council",
+      "defaultRoute": "auto",
+      "routes": {
+        "seat_astra": {
+          "route": "ask-astra",
+          "explicitAsk": true,
+          "askReason": "owner asked for Astra council seat",
+          "tier": "deep"
+        },
+        "seat_opus": {
+          "route": "ask-opus",
+          "explicitAsk": true,
+          "askReason": "owner asked for Opus + Fable advisor council seat",
+          "advisor": "fable",
+          "tier": "deep"
+        },
+        "seat_neon": {
+          "route": "ask-neon",
+          "explicitAsk": true,
+          "askReason": "owner asked for Neon council seat",
+          "tier": "deep"
+        },
+        "chair": {"route": "deep", "tier": "deep"},
+        "verify": {"route": "review", "tier": "standard"}
+      }
+    }
+  },
+  "constraints": {
+    "budgets": {"tokens": 0, "attention": 1},
+    "termination": {"on": "humanGate.approved"}
+  },
+  "provenance": {
+    "source": "profiles/hermes.md",
+    "sourceHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  }
+}

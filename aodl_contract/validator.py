@@ -17,6 +17,12 @@ def spec_revision() -> str:
 
 ID_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_.:-]{0,127}$")
 HASH_RE = re.compile(r"^[a-f0-9]{64}$")
+DELEGATION_ROUTE_RE = re.compile(r"^[a-z0-9][a-z0-9_.-]{0,63}$")
+DELEGATION_TIERS = frozenset({"light", "standard", "deep"})
+DELEGATION_NON_RUNNABLE = frozenset({"humanGate", "memory", "artifact", "stateStore"})
+DELEGATION_FORBIDDEN_KEYS = frozenset(
+    {"api_key", "apikey", "token", "secret", "password", "authorization", "credentials"}
+)
 
 NODE_KINDS_02 = {
     "task",
@@ -145,6 +151,8 @@ INVALID_EXPECT = {
     "langchain-as-harness": "unknown harness",
     "fail-event": "unknown event",
     "open-questions-field": "unknown fields",
+    "unapproved-ask-route": "ask-",
+    "delegation-secret-field": "forbidden",
 }
 
 _CATALOG_UNSET = object()
@@ -248,6 +256,88 @@ def _irreversible(values: object) -> list[str]:
     if not isinstance(values, list):
         return []
     return [str(v) for v in values if str(v).lower() in IRREVERSIBLE]
+
+
+def _validate_delegation_policy(
+    raw: object, nodes: dict[str, dict[str, object]], issues: list[Issue]
+) -> None:
+    """Fail-closed validation of policies.delegation (Hermes advanced-delegation / ledger-router bindings)."""
+    pol = _as_dict(raw, "policies.delegation", issues)
+    if pol is None:
+        return
+    for key in pol:
+        if str(key).lower() in DELEGATION_FORBIDDEN_KEYS:
+            issues.append(Issue("delegation", f"credential field {key!r} is forbidden in policies.delegation"))
+    backend = pol.get("backend")
+    if backend is not None and (not isinstance(backend, str) or not DELEGATION_ROUTE_RE.match(backend)):
+        issues.append(Issue("delegation", f"invalid delegation backend {backend!r}"))
+    default_route = pol.get("defaultRoute")
+    if default_route is not None:
+        if not isinstance(default_route, str) or not DELEGATION_ROUTE_RE.match(default_route):
+            issues.append(Issue("delegation", f"invalid defaultRoute {default_route!r}"))
+        elif default_route.startswith("ask-"):
+            issues.append(Issue("delegation", f"ask-* route {default_route!r} cannot be defaultRoute"))
+    preset = pol.get("preset")
+    if preset is not None and (not isinstance(preset, str) or not DELEGATION_ROUTE_RE.match(preset)):
+        issues.append(Issue("delegation", f"invalid delegation preset {preset!r}"))
+    routes = pol.get("routes")
+    if routes is None:
+        return
+    if not isinstance(routes, dict):
+        issues.append(Issue("delegation", "policies.delegation.routes must be an object"))
+        return
+    for node_id, binding in routes.items():
+        if node_id not in nodes:
+            issues.append(Issue("delegation", f"delegation route references unknown node {node_id!r}"))
+            continue
+        node_kind = nodes[node_id].get("kind")
+        if node_kind in DELEGATION_NON_RUNNABLE:
+            issues.append(
+                Issue("delegation", f"non-runnable node {node_id!r} ({node_kind}) cannot carry a delegation route")
+            )
+            continue
+        if not isinstance(binding, dict):
+            issues.append(Issue("delegation", f"policies.delegation.routes[{node_id!r}] must be an object"))
+            continue
+        for k in binding:
+            if str(k).lower() in DELEGATION_FORBIDDEN_KEYS:
+                issues.append(
+                    Issue("delegation", f"credential field {k!r} is forbidden in policies.delegation.routes[{node_id!r}]")
+                )
+        route = binding.get("route")
+        if route is not None:
+            if not isinstance(route, str) or not DELEGATION_ROUTE_RE.match(route):
+                issues.append(Issue("delegation", f"node {node_id!r} has invalid route {route!r}"))
+            elif route.startswith("ask-"):
+                explicit = binding.get("explicitAsk")
+                reason = binding.get("askReason")
+                if explicit is not True or not isinstance(reason, str) or not reason.strip():
+                    issues.append(
+                        Issue(
+                            "delegation",
+                            f"ask-* route {route!r} on node {node_id!r} requires explicitAsk: true and non-empty askReason",
+                        )
+                    )
+        advisor = binding.get("advisor")
+        if advisor is not None:
+            if not isinstance(advisor, str) or not advisor.strip():
+                issues.append(Issue("delegation", f"node {node_id!r} advisor must be a non-empty string"))
+            elif route == "ask-fable":
+                issues.append(
+                    Issue(
+                        "delegation",
+                        f"node {node_id!r} cannot combine advisor={advisor!r} with ask-fable main route",
+                    )
+                )
+        profile = binding.get("profile")
+        if profile is not None and (not isinstance(profile, str) or not DELEGATION_ROUTE_RE.match(profile)):
+            issues.append(Issue("delegation", f"node {node_id!r} has invalid profile {profile!r}"))
+        tier = binding.get("tier")
+        if tier is not None and tier not in DELEGATION_TIERS:
+            issues.append(Issue("delegation", f"node {node_id!r} has invalid tier {tier!r}"))
+        for flag in ("public", "private", "explicitAsk"):
+            if flag in binding and not isinstance(binding[flag], bool):
+                issues.append(Issue("delegation", f"node {node_id!r} {flag} must be a boolean"))
 
 
 def _validate_observed_graph(graph: dict[str, object], issues: list[Issue]) -> None:
@@ -519,6 +609,9 @@ def validate_02(doc: dict[str, object]) -> list[Issue]:
             payment = auction.get("payment", "unsupported")
             if payment not in {None, "unsupported", False}:
                 issues.append(Issue("payment", "payment execution is unsupported"))
+
+    if "delegation" in policies:
+        _validate_delegation_policy(policies.get("delegation"), nodes, issues)
 
     for ident, node in nodes.items():
         extra_priv = _privileged(node.get("capabilities"))

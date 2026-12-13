@@ -184,6 +184,32 @@ def _check_hermes_dry_run(plan: dict[str, object]) -> list[str]:
     return fails
 
 
+def _check_delegation_council(plan: dict[str, object]) -> list[str]:
+    fails = _check_plan_shape(plan, 7)
+    by_node = _by_node(plan)
+    for seat, expected_route in (("seat_astra", "ask-astra"), ("seat_opus", "ask-opus"), ("seat_neon", "ask-neon")):
+        row = by_node.get(seat)
+        if not row:
+            fails.append(f"missing {seat}")
+            continue
+        if row.get("route") != expected_route or row.get("askLocked") is not True or row.get("explicitAsk") is not True:
+            fails.append(f"{seat} route binding mismatch: {row}")
+    if (by_node.get("seat_opus") or {}).get("advisor") != "fable":
+        fails.append("seat_opus missing advisor='fable'")
+    if (by_node.get("verify") or {}).get("route") != "review":
+        fails.append("verify missing route='review'")
+    if "route" in (by_node.get("operator") or {}):
+        fails.append("humanGate operator must not carry a route")
+    del_meta = plan.get("delegation")
+    if not isinstance(del_meta, dict) or del_meta.get("preset") != "council":
+        fails.append(f"delegation metadata missing/wrong: {del_meta}")
+    else:
+        waves = del_meta.get("waves")
+        if not isinstance(waves, list) or len(waves) != 4:
+            fails.append(f"expected 4 topological waves (intent -> 3 seats -> chair -> verify), got {waves}")
+    return fails
+
+
 def _assert_three_objects(doc: dict[str, object], plan: dict[str, object]) -> list[str]:
     fails: list[str] = []
     intent = json.dumps(doc.get("intentGraph"), sort_keys=True)
@@ -220,6 +246,8 @@ def _compile_ok(path: Path) -> list[str]:
         fails.extend(_check_intent_loop(plan))
     elif path.stem == "hermes-dry-run":
         fails.extend(_check_hermes_dry_run(plan))
+    elif path.stem == "delegation-council":
+        fails.extend(_check_delegation_council(plan))
     fails.extend(_assert_three_objects(doc, plan))
     embedded = doc.get("plan")
     if isinstance(embedded, dict) and path.stem in {"intent-loop", "hermes-dry-run"}:

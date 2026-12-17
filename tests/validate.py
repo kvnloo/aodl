@@ -30,6 +30,7 @@ INVALID_EXPECT = {
     "self-edge": "self-edge",
     "dependency-cycle": "dependency cycle",
     "craid-feedback-cycle": "dependency cycle",
+    "undeclared-observation-loop": "undeclared observation feedback loop",
     "tpu-policy-feedback-cycle": "dependency cycle",
     "payment-execution": "payment execution",
     "hidden-privilege": "privileged capability",
@@ -43,6 +44,10 @@ INVALID_EXPECT = {
     "fail-event": "unknown event",
     "open-questions-field": "unknown fields",
     "harness-on-task": "only allowed on executor",
+    "non-str-endpoint": "endpoint must be a node id string",
+    "garbage-termination": "does not resolve",
+    "humangate-missing": "requires a humanGate node",
+    "humangate-bypass": "does not dominate",
 }
 
 

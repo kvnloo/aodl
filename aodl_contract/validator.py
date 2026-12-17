@@ -134,6 +134,7 @@ INVALID_EXPECT = {
     "self-edge": "self-edge",
     "dependency-cycle": "dependency cycle",
     "craid-feedback-cycle": "dependency cycle",
+    "undeclared-observation-loop": "undeclared observation feedback loop",
     "payment-execution": "payment execution",
     "hidden-privilege": "privileged capability",
     "missing-endpoint": "unknown node",
@@ -250,6 +251,141 @@ def _irreversible(values: object) -> list[str]:
     return [str(v) for v in values if str(v).lower() in IRREVERSIBLE]
 
 
+def _member(value: object, allowed: object) -> bool:
+    """Enum membership that fails closed on unhashable JSON values.
+
+    A JSON object/array decodes to dict/list; `{...} in <set>` raises
+    TypeError instead of producing an Issue. The validator must never crash on
+    a document — every malformed value is a reported Issue.
+    """
+    try:
+        return value in allowed  # type: ignore[operator]
+    except TypeError:
+        return False
+
+
+# Node lifecycle terminal states (spec/hotl-0.2.md: declared→ready→running→
+# succeeded|failed|cancelled) plus the humanGate decision states.
+TERMINATION_STATES = frozenset({"succeeded", "failed", "cancelled"})
+TERMINATION_GATE_STATES = frozenset({"approved", "rejected"})
+
+
+def _reach(adj: dict[str, list[str]], starts: set[str], blocked: frozenset[str] | set[str]) -> set[str]:
+    seen = set(starts)
+    stack = list(starts)
+    while stack:
+        cur = stack.pop()
+        for nxt in adj.get(cur, ()):
+            if nxt in seen or nxt in blocked:
+                continue
+            seen.add(nxt)
+            stack.append(nxt)
+    return seen
+
+
+def _check_gate_dominance(
+    nodes: dict[str, dict[str, object]], edges: list[dict[str, object]], issues: list[Issue]
+) -> None:
+    """`termination.on = humanGate.approved` makes the gate the commit point.
+
+    Over non-observation edges (observation is read-only feedback):
+      * seriality — some humanGate must be reachable from a task/source node;
+      * dominance — every stateStore written downstream of a humanGate (the
+        gated commit target) must be unreachable from every task/source node
+        once humanGate nodes are removed. A direct verifier→stateStore edge is
+        such a bypass. stateStores no gate feeds (e.g. a LangGraph
+        checkpointer) are working state, not the gated commit, and are exempt.
+    Sources are in-degree-0 nodes and task nodes, excluding anything
+    downstream of a gate (post-approval tasks are part of the commit).
+    """
+    gates = {i for i, n in nodes.items() if n.get("kind") == "humanGate"}
+    stores = {i for i, n in nodes.items() if n.get("kind") == "stateStore"}
+    adj: dict[str, list[str]] = {}
+    indeg: dict[str, int] = {i: 0 for i in nodes}
+    for edge in edges:
+        if edge.get("relation") == "observation":
+            continue
+        frm, to = edge.get("from"), edge.get("to")
+        if isinstance(frm, str) and isinstance(to, str) and frm in nodes and to in nodes:
+            adj.setdefault(frm, []).append(to)
+            indeg[to] += 1
+    post_gate = _reach(adj, gates, frozenset())
+    sources = {
+        i
+        for i, n in nodes.items()
+        if i not in post_gate and i not in stores and (indeg[i] == 0 or n.get("kind") == "task")
+    }
+    if not gates & _reach(adj, sources, frozenset()):
+        issues.append(
+            Issue(
+                "gate",
+                f"humanGate {sorted(gates)} is not in series on any path from a task/source node; "
+                "termination.on humanGate.approved needs the gate on the commit path",
+            )
+        )
+    gated_stores = post_gate & stores
+    leaked = sorted(gated_stores & _reach(adj, sources, gates))
+    for store in leaked:
+        issues.append(
+            Issue(
+                "gate",
+                f"humanGate does not dominate stateStore {store}: a task/source path reaches it "
+                "without passing a humanGate (termination.on humanGate.approved)",
+            )
+        )
+
+
+def _check_termination(
+    constraints: dict[str, object],
+    nodes: dict[str, dict[str, object]],
+    edges: list[dict[str, object]],
+    issues: list[Issue],
+) -> None:
+    """`constraints.termination.on` is `<nodeKindOrId>.<state>` and must resolve."""
+    if "termination" not in constraints:
+        return  # reported as a missing required field
+    term = constraints.get("termination")
+    if not isinstance(term, dict):
+        issues.append(Issue("termination", "constraints.termination must be an object"))
+        return
+    on = term.get("on")
+    if not isinstance(on, str) or "." not in on:
+        issues.append(
+            Issue("termination", f"constraints.termination.on {on!r} must be '<nodeKindOrId>.<state>'")
+        )
+        return
+    prefix, state = on.rsplit(".", 1)
+    if prefix in nodes:
+        target_kind = nodes[prefix].get("kind")
+    elif prefix in NODE_KINDS_02:
+        target_kind = prefix
+        if not any(n.get("kind") == prefix for n in nodes.values()):
+            issues.append(
+                Issue("termination", f"termination.on {on!r} requires a {prefix} node; none is declared")
+            )
+            return
+    else:
+        issues.append(
+            Issue(
+                "termination",
+                f"termination.on {on!r} does not resolve: {prefix!r} is neither a node id nor a node kind",
+            )
+        )
+        return
+    allowed = TERMINATION_STATES | (TERMINATION_GATE_STATES if target_kind == "humanGate" else frozenset())
+    if state not in allowed:
+        issues.append(
+            Issue(
+                "termination",
+                f"termination.on {on!r}: {state!r} is not a valid {target_kind} state; "
+                f"expected one of {sorted(allowed)}",
+            )
+        )
+        return
+    if target_kind == "humanGate" and state == "approved":
+        _check_gate_dominance(nodes, edges, issues)
+
+
 def _validate_observed_graph(graph: dict[str, object], issues: list[Issue]) -> None:
     """Same node/edge rules as intent. Policies stay on the intent document."""
     shadow: dict[str, object] = {
@@ -265,10 +401,15 @@ def _validate_observed_graph(graph: dict[str, object], issues: list[Issue]) -> N
         "constraints": {"budgets": {"tokens": 0}, "termination": {"on": "observed"}},
         "provenance": {"sourceHash": "0" * 64},
     }
-    issues.extend(validate_02(shadow))
+    issues.extend(_validate_02(shadow, check_termination=False))
 
 
 def validate_02(doc: dict[str, object]) -> list[Issue]:
+    return _validate_02(doc)
+
+
+def _validate_02(doc: dict[str, object], *, check_termination: bool = True) -> list[Issue]:
+    # check_termination=False only for the observedGraph shadow document.
     issues: list[Issue] = []
     _require(doc, REQUIRED_02, "document", issues)
     extra = set(doc) - CLOSED_02
@@ -314,7 +455,7 @@ def validate_02(doc: dict[str, object]) -> list[Issue]:
         if node is None:
             continue
         _require(node, ("id", "kind", "ports", "capabilities"), f"nodes[{i}]", issues)
-        if node.get("kind") not in NODE_KINDS_02:
+        if not _member(node.get("kind"), NODE_KINDS_02):
             issues.append(Issue("kind", f"nodes[{i}].kind {node.get('kind')!r} is unknown"))
         if "harness" in node:
             harness_id = node.get("harness")
@@ -357,7 +498,7 @@ def validate_02(doc: dict[str, object]) -> list[Issue]:
             if p is None:
                 continue
             _require(p, ("id", "direction", "schema"), f"nodes[{i}].ports[{j}]", issues)
-            if p.get("direction") not in {"in", "out"}:
+            if not _member(p.get("direction"), {"in", "out"}):
                 issues.append(Issue("port", f"nodes[{i}].ports[{j}] direction invalid"))
             pid = p.get("id")
             if isinstance(pid, str):
@@ -379,7 +520,7 @@ def validate_02(doc: dict[str, object]) -> list[Issue]:
             f"edges[{i}]",
             issues,
         )
-        if edge.get("relation") not in EDGE_REL_02:
+        if not _member(edge.get("relation"), EDGE_REL_02):
             issues.append(Issue("relation", f"edges[{i}].relation {edge.get('relation')!r} is unknown"))
         edges_l.append(edge)
 
@@ -393,6 +534,17 @@ def validate_02(doc: dict[str, object]) -> list[Issue]:
         to = edge.get("to")
         if frm == to:
             issues.append(Issue("self-edge", f"self-edge {edge.get('id')}"))
+        if not isinstance(frm, str) or not isinstance(to, str):
+            for side, ref in (("from", frm), ("to", to)):
+                if not isinstance(ref, str):
+                    issues.append(
+                        Issue(
+                            "endpoint",
+                            f"edge {edge.get('id')} {side} endpoint must be a node id string, "
+                            f"got {type(ref).__name__}",
+                        )
+                    )
+            continue
         if frm not in nodes:
             issues.append(Issue("endpoint", f"edge {edge.get('id')} from unknown node {frm!r}"))
             continue
@@ -475,7 +627,7 @@ def validate_02(doc: dict[str, object]) -> list[Issue]:
 
     policies = _as_dict(doc.get("policies"), "policies", issues) or {}
     fan_in = policies.get("fanIn")
-    if any(count >= 2 for count in incoming_dep.values()) and fan_in not in FAN_IN:
+    if any(count >= 2 for count in incoming_dep.values()) and not _member(fan_in, FAN_IN):
         issues.append(Issue("fan-in", "implicit fan-in: declare policies.fanIn as all|any|quorum|reducer"))
     if fan_in == "quorum":
         quorum = policies.get("quorum")
@@ -492,6 +644,40 @@ def validate_02(doc: dict[str, object]) -> list[Issue]:
     allowed = bool(dynamic.get("allowed"))
     max_children = dynamic.get("maxChildren")
     max_depth = dynamic.get("maxDepth")
+    # Catch cyclic observation back-edges that hide feedback loops inside plain sequence policies
+    non_obs_adj: dict[str, list[str]] = {}
+    obs_edges: list[tuple[str, str]] = []
+    for edge in edges_l:
+        if not isinstance(edge, dict):
+            continue
+        f_id, t_id, rel = edge.get("from"), edge.get("to"), edge.get("relation")
+        if isinstance(f_id, str) and isinstance(t_id, str):
+            if rel == "observation":
+                obs_edges.append((f_id, t_id))
+            else:
+                non_obs_adj.setdefault(f_id, []).append(t_id)
+    for o_src, o_dst in obs_edges:
+        # Check if o_dst reaches o_src via non-observation edges (closes a directed feedback loop)
+        seen: set[str] = {o_dst}
+        stack = [o_dst]
+        closes_loop = False
+        while stack:
+            cur = stack.pop()
+            if cur == o_src:
+                closes_loop = True
+                break
+            for nxt in non_obs_adj.get(cur, ()):
+                if nxt not in seen:
+                    seen.add(nxt)
+                    stack.append(nxt)
+        if closes_loop and not ({"retry", "recursion"} & kind_set):
+            issues.append(
+                Issue(
+                    "loop",
+                    f"undeclared observation feedback loop {o_src}->{o_dst}: declare 'retry' or 'recursion' in policies.kinds",
+                )
+            )
+
     recursive = "recursion" in kind_set or allowed
     if recursive:
         finite = (
@@ -517,7 +703,7 @@ def validate_02(doc: dict[str, object]) -> list[Issue]:
                     Issue("auction", "auction requires phases announce,bid,award,execute,verify,settle")
                 )
             payment = auction.get("payment", "unsupported")
-            if payment not in {None, "unsupported", False}:
+            if not _member(payment, {None, "unsupported", False}):
                 issues.append(Issue("payment", "payment execution is unsupported"))
 
     for ident, node in nodes.items():
@@ -535,6 +721,9 @@ def validate_02(doc: dict[str, object]) -> list[Issue]:
                 issues.append(
                     Issue("gate", f"verifier {ident} cannot hold merge grant {held}; review is not the gate")
                 )
+
+    if check_termination:
+        _check_termination(constraints, nodes, edges_l, issues)
 
     if "observedGraph" in doc:
         observed = _as_dict(doc.get("observedGraph"), "observedGraph", issues)
@@ -555,7 +744,7 @@ def validate_02(doc: dict[str, object]) -> list[Issue]:
                     issues,
                 )
                 etype = event.get("type")
-                if etype not in EVENT_TYPES_02:
+                if not _member(etype, EVENT_TYPES_02):
                     issues.append(Issue("event", f"unknown event type {etype!r}"))
                 if not isinstance(event.get("causalParents"), list):
                     issues.append(Issue("event", f"eventLog[{i}].causalParents must be an array"))
@@ -587,7 +776,7 @@ def validate_01(doc: dict[str, object]) -> list[Issue]:
         if node is None:
             continue
         _require(node, ("id", "role"), f"nodes[{i}]", issues)
-        if node.get("role") not in NODE_ROLES_01:
+        if not _member(node.get("role"), NODE_ROLES_01):
             issues.append(Issue("role", f"nodes[{i}].role {node.get('role')!r} is unknown"))
         nodes_l.append(node)
     nodes = _ids(nodes_l, "nodes", issues)
@@ -598,7 +787,7 @@ def validate_01(doc: dict[str, object]) -> list[Issue]:
         if edge is None:
             continue
         _require(edge, ("id", "from", "to", "kind"), f"edges[{i}]", issues)
-        if edge.get("kind") not in EDGE_KINDS_01:
+        if not _member(edge.get("kind"), EDGE_KINDS_01):
             issues.append(Issue("kind", f"edges[{i}].kind {edge.get('kind')!r} is unknown"))
         if edge.get("from") == edge.get("to"):
             issues.append(Issue("self-edge", f"self-edge {edge.get('id')}"))
@@ -608,10 +797,17 @@ def validate_01(doc: dict[str, object]) -> list[Issue]:
     incoming_dep: dict[str, int] = {ident: 0 for ident in nodes}
     for edge in edges_l:
         frm, to = edge.get("from"), edge.get("to")
-        if frm not in nodes:
-            issues.append(Issue("endpoint", f"edge {edge.get('id')} from unknown node {frm!r}"))
-        if to not in nodes:
-            issues.append(Issue("endpoint", f"edge {edge.get('id')} to unknown node {to!r}"))
+        for side, ref in (("from", frm), ("to", to)):
+            if not isinstance(ref, str):
+                issues.append(
+                    Issue(
+                        "endpoint",
+                        f"edge {edge.get('id')} {side} endpoint must be a node id string, "
+                        f"got {type(ref).__name__}",
+                    )
+                )
+            elif ref not in nodes:
+                issues.append(Issue("endpoint", f"edge {edge.get('id')} {side} unknown node {ref!r}"))
         if edge.get("kind") == "dependency" and isinstance(to, str) and to in incoming_dep:
             incoming_dep[to] += 1
 
@@ -622,7 +818,7 @@ def validate_01(doc: dict[str, object]) -> list[Issue]:
     policies = _as_dict(doc.get("policies"), "policies", issues) or {}
     _require(policies, ("fanIn", "coordination", "dynamicFanOut"), "policies", issues)
     fan_in = policies.get("fanIn")
-    if fan_in not in FAN_IN:
+    if not _member(fan_in, FAN_IN):
         issues.append(Issue("fan-in", "policies.fanIn must be all|any|quorum|reducer"))
     elif any(count >= 2 for count in incoming_dep.values()) and fan_in not in FAN_IN:
         issues.append(Issue("fan-in", "implicit fan-in"))

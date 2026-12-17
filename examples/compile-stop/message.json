@@ -93,7 +93,7 @@
       "tokens": 0
     },
     "termination": {
-      "on": "verifier.succeeded"
+      "on": "listener.succeeded"
     }
   },
   "provenance": {

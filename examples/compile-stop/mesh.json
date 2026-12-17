@@ -231,7 +231,7 @@
       "tokens": 0
     },
     "termination": {
-      "on": "verifier.succeeded"
+      "on": "executor.succeeded"
     }
   },
   "provenance": {

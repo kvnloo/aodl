@@ -55,6 +55,8 @@ Nodes minimally distinguish task, executor, model, tool/service, memory/stateSto
 
 `humanGate` is the irreversible action (merge, deploy, approve). Review is a `verifier` and may be an orchestrator. Delegating review is a `verification` or `critique` edge; it does not transfer gate identity. A verifier with a merge grant is invalid. A `delegation` of `humanGate` identity onto an executor is invalid.
 
+`constraints.termination.on` is `<nodeKindOrId>.<state>`: the prefix must name a node id or a node kind present in the graph, and the state must be a lifecycle terminal (`succeeded|failed|cancelled`) or, for a humanGate, `approved|rejected`. `humanGate.approved` makes the gate the commit point: over non-observation edges a humanGate must lie on a path from a task/source node, and every stateStore downstream of a gate must be unreachable from task/source nodes once humanGates are removed (no verifier→stateStore bypass). A stateStore no gate feeds is working state (e.g. a checkpointer), not the gated commit. Non-string endpoints and unhashable enum values are reported issues, never crashes.
+
 An executor node may name a supported id from `harnesses/catalog.json` with `harness`. The catalog row must have kind `executor`; control rooms compile graphs and are not nodes in them.
 
 A document may include optional top-level `observedGraph` with the same shape as `intentGraph`. Runtimes emit `eventLog` and `observedGraph`. Never substitute plan or observation for intent. A mission that is a list of packets is many components with no invented `dependency`. Isolation is a degree-0 orphan, not a requirement that the document be one DAG.

@@ -44,6 +44,10 @@ INVALID_EXPECT = {
     "fail-event": "unknown event",
     "open-questions-field": "unknown fields",
     "harness-on-task": "only allowed on executor",
+    "non-str-endpoint": "endpoint must be a node id string",
+    "garbage-termination": "does not resolve",
+    "humangate-missing": "requires a humanGate node",
+    "humangate-bypass": "does not dominate",
 }
 
 

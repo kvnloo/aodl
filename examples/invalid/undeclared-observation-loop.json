@@ -1,0 +1,494 @@
+{
+  "specVersion": "0.2",
+  "graphId": "undeclared-observation-loop",
+  "revision": 0,
+  "intentGraph": {
+    "nodes": [
+      {
+        "id": "telemetry_extract",
+        "kind": "task",
+        "ports": [
+          {
+            "id": "in",
+            "direction": "in",
+            "schema": "Task"
+          },
+          {
+            "id": "out",
+            "direction": "out",
+            "schema": "Task"
+          }
+        ],
+        "capabilities": [
+          "execute"
+        ],
+        "authorityCeiling": [
+          "execute"
+        ],
+        "lifecycle": "declared"
+      },
+      {
+        "id": "theory_prereg",
+        "kind": "executor",
+        "ports": [
+          {
+            "id": "in",
+            "direction": "in",
+            "schema": "Task"
+          },
+          {
+            "id": "out",
+            "direction": "out",
+            "schema": "Task"
+          }
+        ],
+        "capabilities": [
+          "execute"
+        ],
+        "authorityCeiling": [
+          "execute"
+        ],
+        "lifecycle": "declared",
+        "harness": "hermes"
+      },
+      {
+        "id": "boat_gate0_parity",
+        "kind": "verifier",
+        "ports": [
+          {
+            "id": "in",
+            "direction": "in",
+            "schema": "Task"
+          },
+          {
+            "id": "out",
+            "direction": "out",
+            "schema": "Task"
+          }
+        ],
+        "capabilities": [
+          "execute"
+        ],
+        "authorityCeiling": [
+          "execute"
+        ],
+        "lifecycle": "declared"
+      },
+      {
+        "id": "tpu_iac_spot_fabric",
+        "kind": "environment",
+        "ports": [
+          {
+            "id": "in",
+            "direction": "in",
+            "schema": "Task"
+          },
+          {
+            "id": "out",
+            "direction": "out",
+            "schema": "Task"
+          }
+        ],
+        "capabilities": [
+          "execute"
+        ],
+        "authorityCeiling": [
+          "execute"
+        ],
+        "lifecycle": "declared"
+      },
+      {
+        "id": "evolab_jax_kernel",
+        "kind": "service",
+        "ports": [
+          {
+            "id": "in",
+            "direction": "in",
+            "schema": "Task"
+          },
+          {
+            "id": "out",
+            "direction": "out",
+            "schema": "Task"
+          }
+        ],
+        "capabilities": [
+          "execute"
+        ],
+        "authorityCeiling": [
+          "execute"
+        ],
+        "lifecycle": "declared"
+      },
+      {
+        "id": "heldout_evaluator",
+        "kind": "verifier",
+        "ports": [
+          {
+            "id": "in",
+            "direction": "in",
+            "schema": "Task"
+          },
+          {
+            "id": "out",
+            "direction": "out",
+            "schema": "Task"
+          }
+        ],
+        "capabilities": [
+          "execute"
+        ],
+        "authorityCeiling": [
+          "execute"
+        ],
+        "lifecycle": "declared"
+      },
+      {
+        "id": "aodl_contract_gate",
+        "kind": "verifier",
+        "ports": [
+          {
+            "id": "in",
+            "direction": "in",
+            "schema": "Task"
+          },
+          {
+            "id": "out",
+            "direction": "out",
+            "schema": "Task"
+          }
+        ],
+        "capabilities": [
+          "execute"
+        ],
+        "authorityCeiling": [
+          "execute"
+        ],
+        "lifecycle": "declared"
+      },
+      {
+        "id": "theory_ledger",
+        "kind": "stateStore",
+        "ports": [
+          {
+            "id": "in",
+            "direction": "in",
+            "schema": "Task"
+          },
+          {
+            "id": "out",
+            "direction": "out",
+            "schema": "Task"
+          }
+        ],
+        "capabilities": [
+          "store",
+          "execute"
+        ],
+        "authorityCeiling": [
+          "store",
+          "execute"
+        ],
+        "lifecycle": "declared"
+      },
+      {
+        "id": "promotion_gate",
+        "kind": "humanGate",
+        "ports": [
+          {
+            "id": "in",
+            "direction": "in",
+            "schema": "Task"
+          },
+          {
+            "id": "out",
+            "direction": "out",
+            "schema": "Task"
+          }
+        ],
+        "capabilities": [
+          "approve"
+        ],
+        "authorityCeiling": [
+          "approve"
+        ],
+        "lifecycle": "declared"
+      }
+    ],
+    "edges": [
+      {
+        "id": "e-tel-theory",
+        "relation": "dependency",
+        "from": "telemetry_extract",
+        "to": "theory_prereg",
+        "fromPort": "out",
+        "toPort": "in",
+        "delivery": {
+          "order": "ordered",
+          "idempotent": true,
+          "timeoutMs": 60000,
+          "maxRetries": 0
+        },
+        "authority": {
+          "grant": [
+            "execute"
+          ],
+          "delegationDepth": 0
+        },
+        "provenance": {
+          "sourceHash": "d2594b5f1dbca5a427b2ed80c1dcf7b72f92ab20c18b0adb2a8aa4784e98b166"
+        }
+      },
+      {
+        "id": "e-theory-gate0",
+        "relation": "verification",
+        "from": "theory_prereg",
+        "to": "boat_gate0_parity",
+        "fromPort": "out",
+        "toPort": "in",
+        "delivery": {
+          "order": "ordered",
+          "idempotent": true,
+          "timeoutMs": 60000,
+          "maxRetries": 0
+        },
+        "authority": {
+          "grant": [
+            "execute"
+          ],
+          "delegationDepth": 0
+        },
+        "provenance": {
+          "sourceHash": "d2594b5f1dbca5a427b2ed80c1dcf7b72f92ab20c18b0adb2a8aa4784e98b166"
+        }
+      },
+      {
+        "id": "e-theory-tpuiac",
+        "relation": "dependency",
+        "from": "theory_prereg",
+        "to": "tpu_iac_spot_fabric",
+        "fromPort": "out",
+        "toPort": "in",
+        "delivery": {
+          "order": "ordered",
+          "idempotent": true,
+          "timeoutMs": 60000,
+          "maxRetries": 0
+        },
+        "authority": {
+          "grant": [
+            "execute"
+          ],
+          "delegationDepth": 0
+        },
+        "provenance": {
+          "sourceHash": "d2594b5f1dbca5a427b2ed80c1dcf7b72f92ab20c18b0adb2a8aa4784e98b166"
+        }
+      },
+      {
+        "id": "e-gate0-tpuiac",
+        "relation": "dependency",
+        "from": "boat_gate0_parity",
+        "to": "tpu_iac_spot_fabric",
+        "fromPort": "out",
+        "toPort": "in",
+        "delivery": {
+          "order": "ordered",
+          "idempotent": true,
+          "timeoutMs": 60000,
+          "maxRetries": 0
+        },
+        "authority": {
+          "grant": [
+            "execute"
+          ],
+          "delegationDepth": 0
+        },
+        "provenance": {
+          "sourceHash": "d2594b5f1dbca5a427b2ed80c1dcf7b72f92ab20c18b0adb2a8aa4784e98b166"
+        }
+      },
+      {
+        "id": "e-tpuiac-kernel",
+        "relation": "dependency",
+        "from": "tpu_iac_spot_fabric",
+        "to": "evolab_jax_kernel",
+        "fromPort": "out",
+        "toPort": "in",
+        "delivery": {
+          "order": "ordered",
+          "idempotent": true,
+          "timeoutMs": 60000,
+          "maxRetries": 0
+        },
+        "authority": {
+          "grant": [
+            "execute"
+          ],
+          "delegationDepth": 0
+        },
+        "provenance": {
+          "sourceHash": "d2594b5f1dbca5a427b2ed80c1dcf7b72f92ab20c18b0adb2a8aa4784e98b166"
+        }
+      },
+      {
+        "id": "e-kernel-eval",
+        "relation": "verification",
+        "from": "evolab_jax_kernel",
+        "to": "heldout_evaluator",
+        "fromPort": "out",
+        "toPort": "in",
+        "delivery": {
+          "order": "ordered",
+          "idempotent": true,
+          "timeoutMs": 60000,
+          "maxRetries": 0
+        },
+        "authority": {
+          "grant": [
+            "execute"
+          ],
+          "delegationDepth": 0
+        },
+        "provenance": {
+          "sourceHash": "d2594b5f1dbca5a427b2ed80c1dcf7b72f92ab20c18b0adb2a8aa4784e98b166"
+        }
+      },
+      {
+        "id": "e-kernel-ledger",
+        "relation": "dependency",
+        "from": "evolab_jax_kernel",
+        "to": "theory_ledger",
+        "fromPort": "out",
+        "toPort": "in",
+        "delivery": {
+          "order": "ordered",
+          "idempotent": true,
+          "timeoutMs": 60000,
+          "maxRetries": 0
+        },
+        "authority": {
+          "grant": [
+            "execute"
+          ],
+          "delegationDepth": 0
+        },
+        "provenance": {
+          "sourceHash": "d2594b5f1dbca5a427b2ed80c1dcf7b72f92ab20c18b0adb2a8aa4784e98b166"
+        }
+      },
+      {
+        "id": "e-eval-contract",
+        "relation": "verification",
+        "from": "heldout_evaluator",
+        "to": "aodl_contract_gate",
+        "fromPort": "out",
+        "toPort": "in",
+        "delivery": {
+          "order": "ordered",
+          "idempotent": true,
+          "timeoutMs": 60000,
+          "maxRetries": 0
+        },
+        "authority": {
+          "grant": [
+            "execute"
+          ],
+          "delegationDepth": 0
+        },
+        "provenance": {
+          "sourceHash": "d2594b5f1dbca5a427b2ed80c1dcf7b72f92ab20c18b0adb2a8aa4784e98b166"
+        }
+      },
+      {
+        "id": "e-contract-ledger",
+        "relation": "artifact",
+        "from": "aodl_contract_gate",
+        "to": "theory_ledger",
+        "fromPort": "out",
+        "toPort": "in",
+        "delivery": {
+          "order": "ordered",
+          "idempotent": true,
+          "timeoutMs": 60000,
+          "maxRetries": 0
+        },
+        "authority": {
+          "grant": [
+            "execute"
+          ],
+          "delegationDepth": 0
+        },
+        "provenance": {
+          "sourceHash": "d2594b5f1dbca5a427b2ed80c1dcf7b72f92ab20c18b0adb2a8aa4784e98b166"
+        }
+      },
+      {
+        "id": "e-contract-human",
+        "relation": "control",
+        "from": "aodl_contract_gate",
+        "to": "promotion_gate",
+        "fromPort": "out",
+        "toPort": "in",
+        "delivery": {
+          "order": "ordered",
+          "idempotent": true,
+          "timeoutMs": 60000,
+          "maxRetries": 0
+        },
+        "authority": {
+          "grant": [
+            "execute"
+          ],
+          "delegationDepth": 0
+        },
+        "provenance": {
+          "sourceHash": "d2594b5f1dbca5a427b2ed80c1dcf7b72f92ab20c18b0adb2a8aa4784e98b166"
+        }
+      },
+      {
+        "id": "e-ledger-next",
+        "relation": "observation",
+        "from": "theory_ledger",
+        "to": "theory_prereg",
+        "fromPort": "out",
+        "toPort": "in",
+        "delivery": {
+          "order": "ordered",
+          "idempotent": true,
+          "timeoutMs": 60000,
+          "maxRetries": 0
+        },
+        "authority": {
+          "grant": [
+            "execute"
+          ],
+          "delegationDepth": 0
+        },
+        "provenance": {
+          "sourceHash": "d2594b5f1dbca5a427b2ed80c1dcf7b72f92ab20c18b0adb2a8aa4784e98b166"
+        }
+      }
+    ]
+  },
+  "policies": {
+    "kinds": [
+      "sequence"
+    ],
+    "protocol": "craid-tpu-policy-feedback-loop",
+    "fanIn": "all"
+  },
+  "constraints": {
+    "budgets": {
+      "tokens": 2000000,
+      "children": 8
+    },
+    "termination": {
+      "on": "verifier.succeeded"
+    }
+  },
+  "provenance": {
+    "source": "profiles/tpu-policy-search.md",
+    "sourceHash": "d2594b5f1dbca5a427b2ed80c1dcf7b72f92ab20c18b0adb2a8aa4784e98b166"
+  }
+}

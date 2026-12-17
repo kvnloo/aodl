@@ -134,6 +134,7 @@ INVALID_EXPECT = {
     "self-edge": "self-edge",
     "dependency-cycle": "dependency cycle",
     "craid-feedback-cycle": "dependency cycle",
+    "undeclared-observation-loop": "undeclared observation feedback loop",
     "payment-execution": "payment execution",
     "hidden-privilege": "privileged capability",
     "missing-endpoint": "unknown node",
@@ -492,6 +493,40 @@ def validate_02(doc: dict[str, object]) -> list[Issue]:
     allowed = bool(dynamic.get("allowed"))
     max_children = dynamic.get("maxChildren")
     max_depth = dynamic.get("maxDepth")
+    # Catch cyclic observation back-edges that hide feedback loops inside plain sequence policies
+    non_obs_adj: dict[str, list[str]] = {}
+    obs_edges: list[tuple[str, str]] = []
+    for edge in edges_l:
+        if not isinstance(edge, dict):
+            continue
+        f_id, t_id, rel = edge.get("from"), edge.get("to"), edge.get("relation")
+        if isinstance(f_id, str) and isinstance(t_id, str):
+            if rel == "observation":
+                obs_edges.append((f_id, t_id))
+            else:
+                non_obs_adj.setdefault(f_id, []).append(t_id)
+    for o_src, o_dst in obs_edges:
+        # Check if o_dst reaches o_src via non-observation edges (closes a directed feedback loop)
+        seen: set[str] = {o_dst}
+        stack = [o_dst]
+        closes_loop = False
+        while stack:
+            cur = stack.pop()
+            if cur == o_src:
+                closes_loop = True
+                break
+            for nxt in non_obs_adj.get(cur, ()):
+                if nxt not in seen:
+                    seen.add(nxt)
+                    stack.append(nxt)
+        if closes_loop and not ({"retry", "recursion"} & kind_set):
+            issues.append(
+                Issue(
+                    "loop",
+                    f"undeclared observation feedback loop {o_src}->{o_dst}: declare 'retry' or 'recursion' in policies.kinds",
+                )
+            )
+
     recursive = "recursion" in kind_set or allowed
     if recursive:
         finite = (

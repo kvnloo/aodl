@@ -30,6 +30,7 @@ INVALID_EXPECT = {
     "self-edge": "self-edge",
     "dependency-cycle": "dependency cycle",
     "craid-feedback-cycle": "dependency cycle",
+    "undeclared-observation-loop": "undeclared observation feedback loop",
     "tpu-policy-feedback-cycle": "dependency cycle",
     "payment-execution": "payment execution",
     "hidden-privilege": "privileged capability",

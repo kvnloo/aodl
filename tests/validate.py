@@ -43,6 +43,8 @@ INVALID_EXPECT = {
     "fail-event": "unknown event",
     "open-questions-field": "unknown fields",
     "harness-on-task": "only allowed on executor",
+    "unapproved-ask-route": "ask-",
+    "delegation-secret-field": "forbidden",
 }
 
 

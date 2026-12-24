@@ -43,6 +43,8 @@ INVALID_EXPECT = {
     "langchain-as-harness": "unknown harness",
     "fail-event": "unknown event",
     "open-questions-field": "unknown fields",
+    "parallel-search-shared-board": "isolated groups",
+    "parallel-search-pick-feedback": "isolated groups",
     "harness-on-task": "only allowed on executor",
     "non-str-endpoint": "endpoint must be a node id string",
     "garbage-termination": "does not resolve",

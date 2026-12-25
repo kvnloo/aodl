@@ -55,6 +55,8 @@ Readable DSL is sugar. First proof of generality: the **same primitives** expres
 | Intent / participation (LLM) | [`profiles/intent-contract.md`](profiles/intent-contract.md) |
 | Searchable policy kernel | [`profiles/searchable-policy-kernel.md`](profiles/searchable-policy-kernel.md) — policy search/distillation contract; no runtime |
 | Parallel search (small isolated teams) | [`profiles/parallel-search.md`](profiles/parallel-search.md) — team isolation is checked; no runtime |
+| Orchestration evidence and swarm scaling | [`profiles/orchestration-evidence.md`](profiles/orchestration-evidence.md) — one record per run, the scaling formula and its sources; no runtime |
+| Every orchestration pattern tried so far | [`docs/orchestration-patterns.md`](docs/orchestration-patterns.md) — what each one does, its status and the nearest example |
 | Hermes dry-run | [`profiles/hermes.md`](profiles/hermes.md) · [`compiler/hermes.py`](compiler/hermes.py) |
 | Mesh registry (catalog only) | [`docs/mesh-registry.md`](docs/mesh-registry.md) · [`mesh/registry.json`](mesh/registry.json) |
 | Proof | `python3 tests/validate.py` · `python3 tests/compile.py` · `python3 tests/mesh_registry.py` |

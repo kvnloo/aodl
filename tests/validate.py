@@ -45,6 +45,7 @@ INVALID_EXPECT = {
     "open-questions-field": "unknown fields",
     "parallel-search-shared-board": "isolated groups",
     "parallel-search-pick-feedback": "isolated groups",
+    "relay-swarm-backward-handoff": "dependency cycle",
     "harness-on-task": "only allowed on executor",
     "non-str-endpoint": "endpoint must be a node id string",
     "garbage-termination": "does not resolve",

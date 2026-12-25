@@ -51,3 +51,5 @@ Human contract: [`working-note.md`](working-note.md). Intent/participation profi
 
 
 Searchable policies are a cross-repo contract, not a new runtime in this tree: AODL fixes intent and the legal/evidence envelope; z0int/Jev may score bounded choices; Kerdoios places work; Tokenomics measures; Evolution Lab searches and promotes verified candidates. See [`profiles/searchable-policy-kernel.md`](../profiles/searchable-policy-kernel.md).
+
+Every pattern tried so far: [`docs/orchestration-patterns.md`](orchestration-patterns.md). Measured runs, the swarm-scaling formula and its sources: [`profiles/orchestration-evidence.md`](../profiles/orchestration-evidence.md).

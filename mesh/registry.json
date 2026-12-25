@@ -513,7 +513,7 @@
         "design_system_compliance"
       ],
       "url": "https://ui.shadcn.com",
-      "note": "First worked example. Intent \u2192 deterministic verifier \u2192 auto-repair; genuine ambiguity \u2192 Ripple. Not a harness id. No repair loop in this PR."
+      "note": "First worked example. Intent → deterministic verifier → auto-repair; genuine ambiguity → Ripple. Not a harness id. No repair loop in this PR."
     },
     {
       "id": "eslint",
@@ -1117,7 +1117,7 @@
       "satisfies": [
         "observed_outcome"
       ],
-      "note": "D\u2192R is observation, never dependency. Physical outcome is observed O_t, not a new kind."
+      "note": "D→R is observation, never dependency. Physical outcome is observed O_t, not a new kind."
     },
     {
       "id": "opentelemetry",
@@ -1206,6 +1206,54 @@
       ],
       "url": "https://github.com/NousResearch/hermes-agent",
       "note": "Hermes skills/memory. Runtime is not this tree."
+    },
+    {
+      "id": "edgebench",
+      "stage": "evaluate",
+      "domain": "agent-bench",
+      "modalities": [
+        "code"
+      ],
+      "role": "long-horizon-benchmark",
+      "status": "reference",
+      "satisfies": [
+        "behavioral_correctness",
+        "observed_outcome"
+      ],
+      "url": "https://github.com/ByteDance-Seed/EdgeBench",
+      "note": "51 public tasks with graders. See profiles/orchestration-evidence.md."
+    },
+    {
+      "id": "nanoclimb",
+      "stage": "execute",
+      "domain": "orchestration",
+      "modalities": [
+        "code"
+      ],
+      "role": "relay-swarm-runner",
+      "status": "reference",
+      "satisfies": [
+        "observed_outcome",
+        "telemetry"
+      ],
+      "url": "https://github.com/paradigmxyz/nanoclimb",
+      "note": "Runner behind the swarm scaling law. Reference only."
+    },
+    {
+      "id": "parallel-agent-teams",
+      "stage": "evaluate",
+      "domain": "orchestration",
+      "modalities": [
+        "code"
+      ],
+      "role": "team-size-study",
+      "status": "reference",
+      "satisfies": [
+        "observed_outcome",
+        "telemetry"
+      ],
+      "url": "https://github.com/modal-projects/parallel-agent-teams-scaling",
+      "note": "Published per-run scores and tokens for teams and solos."
     }
   ]
 }

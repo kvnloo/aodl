@@ -65,6 +65,7 @@
    "fits": "Hard open-ended problems with a score, where partial discoveries by one agent help another and there is budget for several agents.",
    "fails": "Easy targets, unscored work, or an unchecked board: one wrong claim spreads to everyone. A quick gain can also pull all agents into one weak design.",
    "evidence": ["Public study of parallel teams: ten agents on a shared board beat one agent on the mean score of every task run, but used roughly 9 to 27 times the tokens (https://github.com/modal-projects/parallel-agent-teams-scaling).",
+    "Same data, resampled at equal agent count: a board of ten beat the best of ten independent agents on 7 of 11 tasks and tied or lost on 4. Tokens were not equal.",
     "A simulator's real-agent reference test, counted by submissions, found no swarm that beat one agent (https://wenhaochai.com/blogs/predictable-swarm-scaling.html)."]},
   {"id": "restart-from-best", "shape": "chain", "agents": 3, "aliases": ["relay"],
    "what": "A fresh agent gets only the best result so far, not the history, and continues from it.",

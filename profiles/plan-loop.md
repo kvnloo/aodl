@@ -16,6 +16,8 @@ Clone this repository and link `skills/aodl` into the skill folder of each harne
 | `omp` | `~/.agents/skills/` |
 | `hermes` | `$HERMES_HOME/skills/`, or the bundled copy in [kvnloo/hermes-aodl](https://github.com/kvnloo/hermes-aodl) |
 
+Antigravity (`agy`) documents `~/.gemini/config/skills/`; that path has not been tested here. It is not a HOTL harness id, so leave `--worker` unset there.
+
 A skill costs its one-line description until an agent opens it. Nothing is added per turn.
 
 ## Files
@@ -49,3 +51,7 @@ All of these make `aodl status` exit 3. `RUNNING`, `PASSED` and a fresh `DRAFT` 
 After a plateau the next step is a changed plan, not another attempt. `aodl change` needs a bottleneck (`specification`, `observability`, `knowledge`, `capability`) and what will be different, and refuses a change that is the same try again. One change that does not help widens the loop to outside sources; two in a row call for a problem brief.
 
 These limits are defaults chosen by judgement, not measured optima.
+
+## Measured effect
+
+In one small blind test (12 past problems, two frontier models, three repeats) the guide did not measurably improve the choice of method: the models already picked well without it when shown the options. On five plateau histories they also changed course without it. With the skill they said more often why progress had stopped. So use this for the shared record, the past results and the visible stalls, not as proof of better choices.

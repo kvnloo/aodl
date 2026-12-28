@@ -10,6 +10,7 @@ from __future__ import annotations
 import fcntl
 import hashlib
 import json
+import math
 import os
 import re
 import socket
@@ -34,6 +35,14 @@ STALE = ("INVALID", "SILENT", "NOT STARTED")  # nobody is working on these; old 
 
 class PlanError(Exception):
     """A request that cannot be carried out. The message says what to do instead."""
+
+
+def _finite_number(value: object) -> bool:
+    return not isinstance(value, bool) and isinstance(value, (int, float)) and math.isfinite(value)
+
+
+def _pos_int(value: object) -> bool:
+    return not isinstance(value, bool) and isinstance(value, int) and value >= 1
 
 
 def home() -> Path:
@@ -132,6 +141,8 @@ def load(plan_id: str) -> dict:
         plan = json.loads(p.read_text(encoding="utf-8"))
     except FileNotFoundError:
         raise PlanError(f"no plan {plan_id} in {p.parent}. `aodl status --all` lists them") from None
+    except OSError as e:
+        raise PlanError(f"{p} cannot be read: {e}") from None
     except ValueError as e:
         raise PlanError(f"{p} is corrupt: {e}. Restore it or delete it") from None
     if not isinstance(plan, dict):
@@ -143,7 +154,7 @@ def _write(plan: dict) -> None:
     p = path_of(plan["id"])
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_suffix(f".{os.getpid()}.tmp")
-    tmp.write_text(json.dumps(plan, indent=1, ensure_ascii=False), encoding="utf-8")
+    tmp.write_text(json.dumps(plan, indent=1, ensure_ascii=False, allow_nan=False), encoding="utf-8")
     tmp.replace(p)
 
 
@@ -188,22 +199,35 @@ def all_plans() -> list[tuple[Path, dict | None, str]]:
 def new_plan(goal: str, method: str, why: str, check: str, checked_by: str, worker: str, agents: int | None,
              patience: int, better: str | None, min_gain: float, start_within: float,
              silent_after: float, parent: str | None, suite: str, models: list[str]) -> dict:
-    for name, text in (("goal", goal), ("--why", why), ("--check", check)):
-        if not text.strip():
+    for name, text in (("goal", goal), ("--why", why), ("--check", check),
+                       ("--checked-by", checked_by), ("--worker", worker), ("--suite", suite)):
+        if not isinstance(text, str) or not text.strip():
             raise PlanError(f"{name} is empty")
+    if any(not isinstance(m, str) or not m.strip() for m in models):
+        raise PlanError("--model must be a non-empty string")
     if method not in BY_ID:
         raise PlanError(f"unknown method {method!r}. Pick one of: {', '.join(BY_ID)}")
     if worker.strip().lower() == checked_by.strip().lower():
         raise PlanError(f"{worker!r} cannot check its own work. Give --checked-by a script, another agent or a person")
-    n = agents or BY_ID[method]["agents"]
+    if agents is not None and (isinstance(agents, bool) or not isinstance(agents, int)):
+        raise PlanError(f"--agents must be 1 to {MAX_AGENTS}")
+    n = BY_ID[method]["agents"] if agents is None else agents
     if not 1 <= n <= MAX_AGENTS:
         raise PlanError(f"--agents must be 1 to {MAX_AGENTS}")
     if BY_ID[method]["shape"] in ("solo", "loop", "person") and n != 1:
         raise PlanError(f"{method} is one agent. For {n} agents pick another method")
     if BY_ID[method]["shape"] not in ("solo", "loop", "person") and n < 2:
         raise PlanError(f"{method} needs at least 2 agents")
-    if patience < 1:
+    if not _pos_int(patience):
         raise PlanError("--patience must be at least 1")
+    if better not in (None, "lower", "higher"):
+        raise PlanError("--better must be 'lower' or 'higher'")
+    if not _finite_number(min_gain) or min_gain < 0:
+        raise PlanError("--min-gain must be a finite number >= 0")
+    if not _finite_number(start_within) or start_within <= 0:
+        raise PlanError("--start-within must be a positive finite number")
+    if not _finite_number(silent_after) or silent_after <= 0:
+        raise PlanError("--silent-after must be a positive finite number")
     now = time.time()
     slug = re.sub(r"[^a-z0-9]+", "-", goal.lower()).strip("-")[:28].strip("-") or "plan"
     with _locked():
@@ -229,6 +253,10 @@ def new_plan(goal: str, method: str, why: str, check: str, checked_by: str, work
 
 
 def start(plan_id: str, by: str, pid: int | None) -> dict:
+    if not isinstance(by, str) or not by.strip():
+        raise PlanError("--by is empty")
+    if pid is not None and not _pos_int(pid):
+        raise PlanError("--pid must be a positive integer")
     with editing(plan_id) as plan:
         plan["started"] = {"t": time.time(), "by": by, "pid": pid, "host": socket.gethostname()}
         plan["status"] = "running"
@@ -237,6 +265,12 @@ def start(plan_id: str, by: str, pid: int | None) -> dict:
 
 def record(plan_id: str, passed: bool | None, score: float | None, note: str, tokens: int | None,
            broken: bool) -> dict:
+    if broken and (passed is not None or score is not None):
+        raise PlanError("--broken cannot be combined with --passed, --failed, or --score")
+    if score is not None and not _finite_number(score):
+        raise PlanError("--score must be a finite number")
+    if tokens is not None and not _pos_int(tokens):
+        raise PlanError("--tokens must be a positive integer")
     with editing(plan_id) as plan:
         if score is not None and plan["better"] is None:
             raise PlanError("this plan has no --better, so a score has no direction. Record --passed or --failed")
@@ -273,7 +307,7 @@ def progress(plan: dict) -> dict:
         flat = 0 if better else flat + 1
         if better and a["score"] is not None:
             best = a["score"]
-        passed = passed or a["passed"] is True
+        passed = passed or (a["valid"] and a["passed"] is True)
     fruitless = 0
     for r in sorted((r for r in helped if r > 0), reverse=True):
         if helped[r]:
@@ -302,15 +336,17 @@ def change(plan_id: str, bottleneck: str, to: str | None, what: str, agents: int
     if not what.strip():
         raise PlanError("--what is empty: say what will be different")
     with editing(plan_id) as plan:
-        method = to or plan["pattern"]
+        method = plan["pattern"] if to is None else to
         if method not in BY_ID:
             raise PlanError(f"unknown method {method!r}. Pick one of: {', '.join(BY_ID)}")
+        if agents is not None and (isinstance(agents, bool) or not isinstance(agents, int)):
+            raise PlanError(f"--agents must be 1 to {MAX_AGENTS}")
         same = method == plan["pattern"] and agents in (None, plan["agents"])
         if same and bottleneck == "capability":
             raise PlanError("same method and size for a capability bottleneck is a retry. Change --to or --agents")
         if any(c["what"].strip().lower() == what.strip().lower() for c in plan["changes"]):
             raise PlanError("this exact change was already tried")
-        n = agents or (plan["agents"] if method == plan["pattern"] else BY_ID[method]["agents"])
+        n = (plan["agents"] if method == plan["pattern"] else BY_ID[method]["agents"]) if agents is None else agents
         single = BY_ID[method]["shape"] in ("solo", "loop", "person")
         if not 1 <= n <= MAX_AGENTS or single != (n == 1):
             raise PlanError(f"{method} cannot run with {n} agents")
@@ -418,14 +454,19 @@ def _append_records(records: list[dict]) -> None:
         p = home() / "records" / "plans.jsonl"
         p.parent.mkdir(parents=True, exist_ok=True)
         with open(p, "a", encoding="utf-8") as f:
-            f.writelines(json.dumps(r, sort_keys=True) + "\n" for r in records)
+            f.writelines(json.dumps(r, sort_keys=True, allow_nan=False) + "\n" for r in records)
 
 
 def read_records() -> tuple[list[dict], list[str]]:
     """All records in <home>/records/*.jsonl, and one problem line per row that is not a valid record."""
     good, bad = [], []
     for p in sorted((home() / "records").glob("*.jsonl")):
-        for n, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
+        try:
+            text = p.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as e:
+            bad.append(f"{p.name}:0: {e}")
+            continue
+        for n, line in enumerate(text.splitlines(), 1):
             if not line.strip():
                 continue
             try:
@@ -448,10 +489,11 @@ def _ago(seconds: float) -> str:
 
 
 def _alive(started: dict) -> bool | None:
-    if not started.get("pid") or started.get("host") != socket.gethostname():
+    pid = started.get("pid")
+    if not _pos_int(pid) or started.get("host") != socket.gethostname():
         return None
     try:
-        os.kill(started["pid"], 0)
+        os.kill(pid, 0)
     except ProcessLookupError:
         return False
     except PermissionError:
@@ -570,11 +612,16 @@ def overview() -> list[dict]:
 
 def results_by_suite(records: list[dict]) -> list[dict]:
     """Past runs grouped by what they can be compared on: same suite, split and check (and same task for scores)."""
+    scored_tasks = {(r["task"]["suite"], r["task"]["split"] or "", r["task"]["id"], r["outcome"]["verifier"])
+                    for r in records if r["outcome"]["passed"] is None and r["outcome"]["score"] is not None}
     groups: dict[tuple, dict[tuple, list[dict]]] = {}
     for r in records:
         o, t = r["outcome"], r["task"]
         scored = o["passed"] is None
-        key = (t["suite"], t["split"] or "", t["id"] if scored and o["score"] is not None else "", o["verifier"])
+        task_key = (t["suite"], t["split"] or "", t["id"], o["verifier"])
+        key = (t["suite"], t["split"] or "",
+               t["id"] if scored and (o["score"] is not None or task_key in scored_tasks) else "",
+               o["verifier"])
         arm = (r["pattern"]["id"], r["pattern"]["agents"], "+".join(r["models"]))
         groups.setdefault(key, {}).setdefault(arm, []).append(r)
     out = []

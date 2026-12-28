@@ -232,8 +232,8 @@ def check(a: argparse.Namespace) -> int:
     if Path(a.target).is_file():
         try:
             doc = json.loads(Path(a.target).read_text(encoding="utf-8"))
-        except ValueError as e:
-            print(f"INVALID: {a.target} is not JSON: {e}")
+        except (OSError, ValueError) as e:
+            print(f"INVALID: {a.target} cannot be read as JSON: {e}")
             return 1
     else:
         doc = P.load(a.target)

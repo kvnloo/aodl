@@ -178,9 +178,115 @@ def launcher(tmp: Path) -> None:
     ok(r.returncode != 0 and "not an aodl checkout" in r.stderr, "a copied skill fails with a reason")
 
 
+
+def hardening(box: Box) -> None:
+    """Boundary and fault hardening for plan creation, recording, process checks, record reading, and CLI validation."""
+    from aodl_contract import cli as aodl_cli
+
+    # 1. --agents 0 and empty/non-finite plan arguments must be refused
+    for why, args in {
+        "agents 0 solo": ("plan", "x", "--method", "solo", "--agents", "0", "--why", "w", "--check", "c"),
+        "agents 0 split": ("plan", "x", "--method", "split", "--agents", "0", "--why", "w", "--check", "c"),
+        "empty checked-by": ("plan", "x", "--method", "solo", "--why", "w", "--check", "c", "--checked-by", " "),
+        "empty worker": ("plan", "x", "--method", "solo", "--why", "w", "--check", "c", "--worker", " "),
+        "empty suite": ("plan", "x", "--method", "solo", "--why", "w", "--check", "c", "--suite", " "),
+        "empty model": ("plan", "x", "--method", "solo", "--why", "w", "--check", "c", "--model", " "),
+        "nan min-gain": ("plan", "x", "--method", "solo", "--why", "w", "--check", "c", "--min-gain", "nan"),
+        "neg min-gain": ("plan", "x", "--method", "solo", "--why", "w", "--check", "c", "--min-gain", "-1"),
+        "zero start-within": ("plan", "x", "--method", "solo", "--why", "w", "--check", "c", "--start-within", "0"),
+        "inf silent-after": ("plan", "x", "--method", "solo", "--why", "w", "--check", "c", "--silent-after", "inf"),
+    }.items():
+        ok(box.run(*args)[0] == 2, f"hardening refused: {why}")
+
+    old_home = os.environ.get("AODL_FLOW_HOME")
+    os.environ["AODL_FLOW_HOME"] = str(box.store)
+    try:
+        for label, fn in (
+            ("bad better", lambda: P.new_plan("g", "solo", "w", "c", "script", "agent", 1, 2, "up", 0.0, 30, 60, None, "s", [])),
+            ("bool patience", lambda: P.new_plan("g", "solo", "w", "c", "script", "agent", 1, True, None, 0.0, 30, 60, None, "s", [])),
+            ("bool agents", lambda: P.new_plan("g", "solo", "w", "c", "script", "agent", True, 2, None, 0.0, 30, 60, None, "s", [])),
+        ):
+            raised = False
+            try:
+                fn()
+            except P.PlanError:
+                raised = True
+            ok(raised, f"hardening API refused: {label}")
+
+        # 2. start() must refuse pid <= 0 and empty --by; _alive() must never os.kill(0/-1, 0)
+        i = box.plan("--better", "lower")
+        ok(box.run("start", i, "--pid", "0")[0] == 2, "start refuses pid 0")
+        ok(box.run("start", i, "--pid", "-1")[0] == 2, "start refuses negative pid")
+        ok(box.run("start", i, "--by", "  ")[0] == 2, "start refuses empty --by")
+        host = __import__("socket").gethostname()
+        ok(P._alive({"pid": 0, "host": host}) is None, "_alive ignores pid 0")
+        ok(P._alive({"pid": -1, "host": host}) is None, "_alive ignores negative pid")
+        ok(P._alive({"pid": True, "host": host}) is None, "_alive ignores bool pid")
+
+        # 3. record() must refuse NaN/inf score, tokens <= 0, and broken+score/passed; progress() ignores invalid passed
+        ok(box.run("record", i, "--score", "nan")[0] == 2, "record refuses NaN score")
+        ok(box.run("record", i, "--score", "inf")[0] == 2, "record refuses inf score")
+        ok(box.run("record", i, "--score", "10", "--tokens", "0")[0] == 2, "record refuses 0 tokens")
+        ok(box.run("record", i, "--score", "10", "--tokens", "-5")[0] == 2, "record refuses negative tokens")
+        ok(box.run("record", i, "--broken", "--score", "10")[0] == 2, "record refuses --broken with --score")
+        raised = False
+        try:
+            P.record(i, True, None, "", None, True)
+        except P.PlanError:
+            raised = True
+        ok(raised, "API record refuses broken=True with passed=True")
+        synth_plan = {"revision": 0, "patience": 2, "better": None, "min_gain": 0.0,
+                      "attempts": [{"rev": 0, "valid": False, "passed": True, "score": None}]}
+        ok(P.progress(synth_plan)["passed"] is False, "progress ignores passed=True on invalid attempt")
+
+        # 4. change() must refuse --agents 0 and empty --to
+        ok(box.run("change", i, "--bottleneck", "capability", "--to", "split", "--agents", "0", "--what", "try zero")[0] == 2,
+           "change refuses --agents 0")
+        ok(box.run("change", i, "--bottleneck", "knowledge", "--to", "", "--what", "empty target")[0] == 2,
+           "change refuses empty --to")
+
+        # 5. results_by_suite keeps invalid runs of a scored task in that task's group (not phantom task="")
+        j = box.plan("--better", "lower", goal="scored mixed validity")
+        ok(box.run("record", j, "--score", "100")[0] == 0, "valid score recorded")
+        ok(box.run("change", j, "--bottleneck", "knowledge", "--to", "scout", "--what", "read docs")[0] == 0, "changed to scout")
+        ok(box.run("record", j, "--broken")[0] == 0, "broken attempt recorded on rev 1")
+        ok(box.run("close", j, "--as", "failed")[0] == 0, "plan closed with mixed valid+invalid scored revs")
+        recs, bad_recs = P.read_records()
+        ok(not bad_recs and len(recs) == 2, f"closed plan wrote 2 valid records: {bad_recs}")
+        grouped = P.results_by_suite(recs)
+        ok(len(grouped) == 1 and grouped[0]["task"] == j and len(grouped[0]["arms"]) == 2,
+           f"invalid run of scored task stays in task group: {grouped}")
+
+        # 6. read_records catches non-UTF8 file without crashing
+        (box.store / "records").mkdir(parents=True, exist_ok=True)
+        (box.store / "records" / "badbytes.jsonl").write_bytes(b"\xff\xfe\x00\n")
+        try:
+            _, bad2 = P.read_records()
+            ok(any(b.startswith("badbytes.jsonl:0:") for b in bad2), f"read_records reports non-UTF8 file: {bad2}")
+        except Exception as e:
+            ok(False, f"read_records crashed on non-UTF8 file: {type(e).__name__}: {e}")
+
+        # 7. aodl-validate CLI handles missing / corrupt / non-UTF8 JSON with exit 2 (no traceback)
+        missing = str(box.dir / "does-not-exist.json")
+        bad_json = box.dir / "bad.json"
+        bad_json.write_text("{not json", encoding="utf-8")
+        bad_utf8 = box.dir / "bad_utf8.json"
+        bad_utf8.write_bytes(b"\xff\xfe")
+        for label, target in (("missing file", missing), ("invalid JSON", str(bad_json)), ("non-UTF8 file", str(bad_utf8))):
+            try:
+                ok(aodl_cli.main([target]) == 2, f"aodl-validate exits 2 on {label}")
+            except Exception as e:
+                ok(False, f"aodl-validate crashed on {label}: {type(e).__name__}: {e}")
+    finally:
+        if old_home is None:
+            os.environ.pop("AODL_FLOW_HOME", None)
+        else:
+            os.environ["AODL_FLOW_HOME"] = old_home
+
+
 def main() -> int:
     documents()
-    for case in (loop, improving, refusals, faults, plugin_contracts):
+    for case in (loop, improving, refusals, faults, plugin_contracts, hardening):
         with tempfile.TemporaryDirectory(prefix="aodl-plans-") as tmp:
             case(Box(tmp))
     with tempfile.TemporaryDirectory(prefix="aodl-plans-") as tmp:

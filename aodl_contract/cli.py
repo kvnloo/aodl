@@ -15,7 +15,11 @@ def main(argv: list[str] | None = None) -> int:
     if not argv:
         print("usage: aodl-validate <doc.json> | aodl-validate -V", file=sys.stderr)
         return 2
-    doc = json.loads(Path(argv[0]).read_text(encoding="utf-8"))
+    try:
+        doc = json.loads(Path(argv[0]).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        print(f"aodl-validate: {argv[0]}: {e}", file=sys.stderr)
+        return 2
     issues = validate(doc)
     for i in issues:
         print(i)

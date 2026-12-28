@@ -28,7 +28,7 @@ If you were told to autodevelop or pick the next issue: read `AGENTS.md` and `sk
 
 ## Do not
 
-- Add a runtime, ledger, or payment executor.
+- Add a runtime, ledger, or payment executor. The `aodl` command only reads and writes local plan files; it must never start, schedule or pay for work.
 - Infer `swarm` / consensus / intelligence from a drawing.
 - File a second GitHub issue for HOTL (use [hermes-agent#88589](https://github.com/NousResearch/hermes-agent/issues/88589)).
 - Commit ChatGPT/Hermes transcripts or secrets.

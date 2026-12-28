@@ -16,7 +16,11 @@ Homepage = "https://github.com/kvnloo/aodl"
 Repository = "https://github.com/kvnloo/aodl"
 
 [project.scripts]
+aodl = "aodl_contract.tool:main"
 aodl-validate = "aodl_contract.cli:main"
 
 [tool.setuptools.packages.find]
 include = ["aodl_contract*"]
+
+[tool.setuptools.package-data]
+aodl_contract = ["methods.json"]

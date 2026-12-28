@@ -19,5 +19,9 @@ jobs:
         run: python3 tests/compile.py
       - name: Mesh registry (catalog only; not HOTL)
         run: python3 tests/mesh_registry.py
+      - name: Run records (evidence only; not HOTL)
+        run: python3 tests/run_record.py
+      - name: aodl command (plans, plateaus, faults)
+        run: python3 tests/plans.py
       - name: Claim-expiry script (offline, fake gh)
         run: python3 tests/expire_claims.py

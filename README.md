@@ -6,6 +6,8 @@ Public name: **AODL**. Wire identifier: **`hotl-0.2`** (Hermes Orchestration Top
 
 This repository is a **specification** (schema + fail-closed validator + Hermes dry-run compiler) plus a **design-language join table**. It is not a scheduler, runtime, payment system, or paper.
 
+**Use it from any agent harness:** clone this repository and link [`skills/aodl`](skills/aodl/SKILL.md) into your harness's skill folder. The `aodl` command there shows which orchestration methods exist, when each fits and what past runs measured, saves a validated plan, records results and shows what is stuck. It runs no agents. See [`profiles/plan-loop.md`](profiles/plan-loop.md).
+
 Live catalog: [kvnloo.github.io/aodl](https://kvnloo.github.io/aodl/). Other git branches land at `/preview/<branch>/`.
 
 The formal language is a working note, not a preprint: [`docs/working-note.md`](docs/working-note.md). There is no `.tex` / PDF and nothing on arXiv.
@@ -56,10 +58,11 @@ Readable DSL is sugar. First proof of generality: the **same primitives** expres
 | Searchable policy kernel | [`profiles/searchable-policy-kernel.md`](profiles/searchable-policy-kernel.md) — policy search/distillation contract; no runtime |
 | Parallel search (small isolated teams) | [`profiles/parallel-search.md`](profiles/parallel-search.md) — team isolation is checked; no runtime |
 | Orchestration evidence and swarm scaling | [`profiles/orchestration-evidence.md`](profiles/orchestration-evidence.md) — one record per run, the scaling formula and its sources; no runtime |
+| Choosing a method, plateaus, status | [`profiles/plan-loop.md`](profiles/plan-loop.md) — the `aodl` command and its states; starts no work |
 | Every orchestration pattern tried so far | [`docs/orchestration-patterns.md`](docs/orchestration-patterns.md) — what each one does, its status and the nearest example |
 | Hermes dry-run | [`profiles/hermes.md`](profiles/hermes.md) · [`compiler/hermes.py`](compiler/hermes.py) |
 | Mesh registry (catalog only) | [`docs/mesh-registry.md`](docs/mesh-registry.md) · [`mesh/registry.json`](mesh/registry.json) |
-| Proof | `python3 tests/validate.py` · `python3 tests/compile.py` · `python3 tests/mesh_registry.py` |
+| Proof | `python3 tests/validate.py` · `python3 tests/compile.py` · `python3 tests/mesh_registry.py` · `python3 tests/run_record.py` · `python3 tests/plans.py` |
 
 ## Packages
 

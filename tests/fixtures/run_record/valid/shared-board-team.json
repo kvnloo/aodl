@@ -1,0 +1,37 @@
+{
+  "schema": "aodl.run_record.v1",
+  "runId": "edgebench_graph_qwen_forum10",
+  "pattern": {
+    "id": "parallel-search",
+    "agents": 10,
+    "teams": 1,
+    "coordination": "shared-board"
+  },
+  "contract": null,
+  "task": {
+    "suite": "parallel-agent-teams",
+    "id": "graph",
+    "split": "12h"
+  },
+  "models": [
+    "qwen3.8-27b"
+  ],
+  "outcome": {
+    "valid": true,
+    "passed": null,
+    "score": 79.0,
+    "direction": "maximize",
+    "verifier": "parallel-agent-teams grader"
+  },
+  "cost": {
+    "usd": null,
+    "wallSeconds": null,
+    "tokens": null,
+    "modelCalls": null
+  },
+  "source": {
+    "kind": "parallel-agent-teams-csv",
+    "ref": "example values, not a measurement",
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "schema": "aodl.run_record.v1",
+  "runId": "starter1",
+  "pattern": {
+    "id": "solo",
+    "agents": 1,
+    "teams": 1,
+    "coordination": "none"
+  },
+  "contract": null,
+  "task": {
+    "suite": "edgebench",
+    "id": "vliw_kernel_optimization",
+    "split": null
+  },
+  "models": [
+    "none:starter"
+  ],
+  "outcome": {
+    "valid": true,
+    "passed": null,
+    "score": 147734.0,
+    "direction": "minimize",
+    "verifier": "sforge eval, 9 hidden cases"
+  },
+  "cost": {
+    "usd": 0.0,
+    "wallSeconds": null,
+    "tokens": null,
+    "modelCalls": null
+  },
+  "source": {
+    "kind": "edgebench-report",
+    "ref": "/Users/someone/ledger.jsonl",
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  }
+}

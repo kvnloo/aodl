@@ -1,0 +1,475 @@
+{
+  "specVersion": "0.2",
+  "graphId": "relay-swarm",
+  "revision": 0,
+  "intentGraph": {
+    "nodes": [
+      {
+        "id": "problem",
+        "kind": "task",
+        "ports": [
+          {
+            "id": "in",
+            "direction": "in",
+            "schema": "Task"
+          },
+          {
+            "id": "out",
+            "direction": "out",
+            "schema": "Task"
+          }
+        ],
+        "capabilities": [
+          "execute"
+        ],
+        "authorityCeiling": [
+          "execute"
+        ],
+        "lifecycle": "declared"
+      },
+      {
+        "id": "w1a",
+        "kind": "executor",
+        "ports": [
+          {
+            "id": "in",
+            "direction": "in",
+            "schema": "Task"
+          },
+          {
+            "id": "out",
+            "direction": "out",
+            "schema": "Task"
+          }
+        ],
+        "capabilities": [
+          "execute"
+        ],
+        "authorityCeiling": [
+          "execute"
+        ],
+        "lifecycle": "declared",
+        "harness": "hermes"
+      },
+      {
+        "id": "w1b",
+        "kind": "executor",
+        "ports": [
+          {
+            "id": "in",
+            "direction": "in",
+            "schema": "Task"
+          },
+          {
+            "id": "out",
+            "direction": "out",
+            "schema": "Task"
+          }
+        ],
+        "capabilities": [
+          "execute"
+        ],
+        "authorityCeiling": [
+          "execute"
+        ],
+        "lifecycle": "declared",
+        "harness": "hermes"
+      },
+      {
+        "id": "w1score",
+        "kind": "verifier",
+        "ports": [
+          {
+            "id": "in",
+            "direction": "in",
+            "schema": "Task"
+          },
+          {
+            "id": "out",
+            "direction": "out",
+            "schema": "Task"
+          }
+        ],
+        "capabilities": [
+          "execute"
+        ],
+        "authorityCeiling": [
+          "execute"
+        ],
+        "lifecycle": "declared"
+      },
+      {
+        "id": "w1best",
+        "kind": "artifact",
+        "ports": [
+          {
+            "id": "in",
+            "direction": "in",
+            "schema": "Task"
+          },
+          {
+            "id": "out",
+            "direction": "out",
+            "schema": "Task"
+          }
+        ],
+        "capabilities": [
+          "execute"
+        ],
+        "authorityCeiling": [
+          "execute"
+        ],
+        "lifecycle": "declared"
+      },
+      {
+        "id": "w2a",
+        "kind": "executor",
+        "ports": [
+          {
+            "id": "in",
+            "direction": "in",
+            "schema": "Task"
+          },
+          {
+            "id": "out",
+            "direction": "out",
+            "schema": "Task"
+          }
+        ],
+        "capabilities": [
+          "execute"
+        ],
+        "authorityCeiling": [
+          "execute"
+        ],
+        "lifecycle": "declared",
+        "harness": "hermes"
+      },
+      {
+        "id": "w2b",
+        "kind": "executor",
+        "ports": [
+          {
+            "id": "in",
+            "direction": "in",
+            "schema": "Task"
+          },
+          {
+            "id": "out",
+            "direction": "out",
+            "schema": "Task"
+          }
+        ],
+        "capabilities": [
+          "execute"
+        ],
+        "authorityCeiling": [
+          "execute"
+        ],
+        "lifecycle": "declared",
+        "harness": "hermes"
+      },
+      {
+        "id": "w2score",
+        "kind": "verifier",
+        "ports": [
+          {
+            "id": "in",
+            "direction": "in",
+            "schema": "Task"
+          },
+          {
+            "id": "out",
+            "direction": "out",
+            "schema": "Task"
+          }
+        ],
+        "capabilities": [
+          "execute"
+        ],
+        "authorityCeiling": [
+          "execute"
+        ],
+        "lifecycle": "declared"
+      },
+      {
+        "id": "w2best",
+        "kind": "artifact",
+        "ports": [
+          {
+            "id": "in",
+            "direction": "in",
+            "schema": "Task"
+          },
+          {
+            "id": "out",
+            "direction": "out",
+            "schema": "Task"
+          }
+        ],
+        "capabilities": [
+          "execute"
+        ],
+        "authorityCeiling": [
+          "execute"
+        ],
+        "lifecycle": "declared"
+      }
+    ],
+    "edges": [
+      {
+        "id": "e-problem-w1a",
+        "relation": "dependency",
+        "from": "problem",
+        "to": "w1a",
+        "fromPort": "out",
+        "toPort": "in",
+        "delivery": {
+          "order": "ordered",
+          "idempotent": true,
+          "timeoutMs": 60000,
+          "maxRetries": 0
+        },
+        "authority": {
+          "grant": [
+            "execute"
+          ],
+          "delegationDepth": 0
+        },
+        "provenance": {
+          "sourceHash": "f83617402330a5301658c3a980056e13f22bb8662e126758a73e77aa306d5ae6"
+        }
+      },
+      {
+        "id": "e-w1a-w1score",
+        "relation": "verification",
+        "from": "w1a",
+        "to": "w1score",
+        "fromPort": "out",
+        "toPort": "in",
+        "delivery": {
+          "order": "ordered",
+          "idempotent": true,
+          "timeoutMs": 60000,
+          "maxRetries": 0
+        },
+        "authority": {
+          "grant": [
+            "execute"
+          ],
+          "delegationDepth": 0
+        },
+        "provenance": {
+          "sourceHash": "f83617402330a5301658c3a980056e13f22bb8662e126758a73e77aa306d5ae6"
+        }
+      },
+      {
+        "id": "e-problem-w1b",
+        "relation": "dependency",
+        "from": "problem",
+        "to": "w1b",
+        "fromPort": "out",
+        "toPort": "in",
+        "delivery": {
+          "order": "ordered",
+          "idempotent": true,
+          "timeoutMs": 60000,
+          "maxRetries": 0
+        },
+        "authority": {
+          "grant": [
+            "execute"
+          ],
+          "delegationDepth": 0
+        },
+        "provenance": {
+          "sourceHash": "f83617402330a5301658c3a980056e13f22bb8662e126758a73e77aa306d5ae6"
+        }
+      },
+      {
+        "id": "e-w1b-w1score",
+        "relation": "verification",
+        "from": "w1b",
+        "to": "w1score",
+        "fromPort": "out",
+        "toPort": "in",
+        "delivery": {
+          "order": "ordered",
+          "idempotent": true,
+          "timeoutMs": 60000,
+          "maxRetries": 0
+        },
+        "authority": {
+          "grant": [
+            "execute"
+          ],
+          "delegationDepth": 0
+        },
+        "provenance": {
+          "sourceHash": "f83617402330a5301658c3a980056e13f22bb8662e126758a73e77aa306d5ae6"
+        }
+      },
+      {
+        "id": "e-w1score-w1best",
+        "relation": "artifact",
+        "from": "w1score",
+        "to": "w1best",
+        "fromPort": "out",
+        "toPort": "in",
+        "delivery": {
+          "order": "ordered",
+          "idempotent": true,
+          "timeoutMs": 60000,
+          "maxRetries": 0
+        },
+        "authority": {
+          "grant": [
+            "execute"
+          ],
+          "delegationDepth": 0
+        },
+        "provenance": {
+          "sourceHash": "f83617402330a5301658c3a980056e13f22bb8662e126758a73e77aa306d5ae6"
+        }
+      },
+      {
+        "id": "e-w1best-w2a",
+        "relation": "dependency",
+        "from": "w1best",
+        "to": "w2a",
+        "fromPort": "out",
+        "toPort": "in",
+        "delivery": {
+          "order": "ordered",
+          "idempotent": true,
+          "timeoutMs": 60000,
+          "maxRetries": 0
+        },
+        "authority": {
+          "grant": [
+            "execute"
+          ],
+          "delegationDepth": 0
+        },
+        "provenance": {
+          "sourceHash": "f83617402330a5301658c3a980056e13f22bb8662e126758a73e77aa306d5ae6"
+        }
+      },
+      {
+        "id": "e-w2a-w2score",
+        "relation": "verification",
+        "from": "w2a",
+        "to": "w2score",
+        "fromPort": "out",
+        "toPort": "in",
+        "delivery": {
+          "order": "ordered",
+          "idempotent": true,
+          "timeoutMs": 60000,
+          "maxRetries": 0
+        },
+        "authority": {
+          "grant": [
+            "execute"
+          ],
+          "delegationDepth": 0
+        },
+        "provenance": {
+          "sourceHash": "f83617402330a5301658c3a980056e13f22bb8662e126758a73e77aa306d5ae6"
+        }
+      },
+      {
+        "id": "e-w1best-w2b",
+        "relation": "dependency",
+        "from": "w1best",
+        "to": "w2b",
+        "fromPort": "out",
+        "toPort": "in",
+        "delivery": {
+          "order": "ordered",
+          "idempotent": true,
+          "timeoutMs": 60000,
+          "maxRetries": 0
+        },
+        "authority": {
+          "grant": [
+            "execute"
+          ],
+          "delegationDepth": 0
+        },
+        "provenance": {
+          "sourceHash": "f83617402330a5301658c3a980056e13f22bb8662e126758a73e77aa306d5ae6"
+        }
+      },
+      {
+        "id": "e-w2b-w2score",
+        "relation": "verification",
+        "from": "w2b",
+        "to": "w2score",
+        "fromPort": "out",
+        "toPort": "in",
+        "delivery": {
+          "order": "ordered",
+          "idempotent": true,
+          "timeoutMs": 60000,
+          "maxRetries": 0
+        },
+        "authority": {
+          "grant": [
+            "execute"
+          ],
+          "delegationDepth": 0
+        },
+        "provenance": {
+          "sourceHash": "f83617402330a5301658c3a980056e13f22bb8662e126758a73e77aa306d5ae6"
+        }
+      },
+      {
+        "id": "e-w2score-w2best",
+        "relation": "artifact",
+        "from": "w2score",
+        "to": "w2best",
+        "fromPort": "out",
+        "toPort": "in",
+        "delivery": {
+          "order": "ordered",
+          "idempotent": true,
+          "timeoutMs": 60000,
+          "maxRetries": 0
+        },
+        "authority": {
+          "grant": [
+            "execute"
+          ],
+          "delegationDepth": 0
+        },
+        "provenance": {
+          "sourceHash": "f83617402330a5301658c3a980056e13f22bb8662e126758a73e77aa306d5ae6"
+        }
+      }
+    ]
+  },
+  "policies": {
+    "kinds": [
+      "fanout",
+      "reducer"
+    ],
+    "fanIn": "reducer",
+    "reducer": "w2score",
+    "dynamic": {
+      "allowed": false
+    }
+  },
+  "constraints": {
+    "budgets": {
+      "children": 4
+    },
+    "termination": {
+      "on": "w2score.succeeded"
+    }
+  },
+  "provenance": {
+    "source": "profiles/orchestration-evidence.md",
+    "sourceHash": "f83617402330a5301658c3a980056e13f22bb8662e126758a73e77aa306d5ae6"
+  }
+}

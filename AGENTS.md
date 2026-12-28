@@ -7,7 +7,7 @@ IR first. Pretty DSL later. Fail closed.
 - Do not infer `swarm` from graph shape. `swarm` is `not-inferred` until finite dynamic bounds are declared.
 - Marketplace is `policies.kinds: ["auction"]`, payment unsupported.
 - Provider hue, model geometry, effort orbits, mode runes, and runtime cadence are visual channels. They are not HOTL fields.
-- Do not add a runtime, scheduler, or payment executor here.
+- Do not add a runtime, scheduler, or payment executor here. The `aodl` command ([`profiles/plan-loop.md`](profiles/plan-loop.md)) reads and writes local plan files; keep it that way: it starts no work and has no background process.
 - Do not commit ChatGPT/Hermes transcripts or secrets.
 - Unknown `specVersion` is an error, not a warning.
 - Hermes adapter mapping belongs as a **compiler profile** (`profiles/hermes.md`) plus a read-only dry-run (`compiler/hermes.py`). It is not a second Kanban. Status leaves `dry-run-unclaimed`. Message, mesh, auction, and payment stop compilation. o8's profile is `profiles/o8.md`; LangChain/LangGraph/LangSmith is `profiles/langchain.md`. Neither is a harness id. The compiler still lives next to the runtime.

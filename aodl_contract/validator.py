@@ -146,6 +146,8 @@ INVALID_EXPECT = {
     "langchain-as-harness": "unknown harness",
     "fail-event": "unknown event",
     "open-questions-field": "unknown fields",
+    "parallel-search-shared-board": "isolated groups",
+    "parallel-search-pick-feedback": "isolated groups",
 }
 
 _CATALOG_UNSET = object()
@@ -384,6 +386,46 @@ def _check_termination(
         return
     if target_kind == "humanGate" and state == "approved":
         _check_gate_dominance(nodes, edges, issues)
+
+
+def _check_isolation(
+    policies: dict[str, object],
+    nodes: dict[str, dict[str, object]],
+    edges: list[dict[str, object]],
+    issues: list[Issue],
+) -> None:
+    """Optional `policies.isolation.groups`: no path over any edges joins two groups."""
+    if "isolation" not in policies:
+        return
+    isolation = policies.get("isolation")
+    groups = isolation.get("groups") if isinstance(isolation, dict) else None
+    if not isinstance(groups, dict) or len(groups) < 2 or set(isolation) != {"groups"}:
+        issues.append(Issue("isolation", "policies.isolation must hold only groups, with at least two named groups"))
+        return
+    owner: dict[str, str] = {}
+    for name, members in groups.items():
+        if not isinstance(members, list) or not members:
+            issues.append(Issue("isolation", f"isolation group {name!r} must be a non-empty array of node ids"))
+            return
+        for ident in members:
+            if not isinstance(ident, str) or ident not in nodes:
+                issues.append(Issue("isolation", f"isolation group {name!r} names unknown node {ident!r}"))
+                return
+            if ident in owner:
+                issues.append(Issue("isolation", f"node {ident} is listed twice in isolation groups"))
+                return
+            owner[ident] = name
+    adj: dict[str, list[str]] = {}
+    for edge in edges:
+        frm, to = edge.get("from"), edge.get("to")
+        if isinstance(frm, str) and isinstance(to, str) and frm in nodes and to in nodes:
+            adj.setdefault(frm, []).append(to)
+    for name, members in groups.items():
+        reached = sorted(i for i in _reach(adj, set(members), frozenset()) if owner.get(i, name) != name)
+        if reached:
+            issues.append(
+                Issue("isolation", f"isolated groups are joined: {name} reaches {owner[reached[0]]} at {reached[0]}")
+            )
 
 
 def _validate_observed_graph(graph: dict[str, object], issues: list[Issue]) -> None:
@@ -722,6 +764,7 @@ def _validate_02(doc: dict[str, object], *, check_termination: bool = True) -> l
                     Issue("gate", f"verifier {ident} cannot hold merge grant {held}; review is not the gate")
                 )
 
+    _check_isolation(policies, nodes, edges_l, issues)
     if check_termination:
         _check_termination(constraints, nodes, edges_l, issues)
 

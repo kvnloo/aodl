@@ -1,0 +1,914 @@
+{
+  "specVersion": "0.2",
+  "graphId": "parallel-search-pick-feedback",
+  "revision": 0,
+  "intentGraph": {
+    "nodes": [
+      {
+        "id": "problem",
+        "kind": "task",
+        "ports": [
+          {
+            "id": "in",
+            "direction": "in",
+            "schema": "Task"
+          },
+          {
+            "id": "out",
+            "direction": "out",
+            "schema": "Task"
+          }
+        ],
+        "capabilities": [
+          "execute"
+        ],
+        "authorityCeiling": [
+          "execute"
+        ],
+        "lifecycle": "declared"
+      },
+      {
+        "id": "t1a1",
+        "kind": "executor",
+        "ports": [
+          {
+            "id": "in",
+            "direction": "in",
+            "schema": "Task"
+          },
+          {
+            "id": "out",
+            "direction": "out",
+            "schema": "Task"
+          }
+        ],
+        "capabilities": [
+          "execute"
+        ],
+        "authorityCeiling": [
+          "execute"
+        ],
+        "lifecycle": "declared",
+        "harness": "hermes"
+      },
+      {
+        "id": "t1a2",
+        "kind": "executor",
+        "ports": [
+          {
+            "id": "in",
+            "direction": "in",
+            "schema": "Task"
+          },
+          {
+            "id": "out",
+            "direction": "out",
+            "schema": "Task"
+          }
+        ],
+        "capabilities": [
+          "execute"
+        ],
+        "authorityCeiling": [
+          "execute"
+        ],
+        "lifecycle": "declared",
+        "harness": "hermes"
+      },
+      {
+        "id": "t1board",
+        "kind": "stateStore",
+        "ports": [
+          {
+            "id": "in",
+            "direction": "in",
+            "schema": "Task"
+          },
+          {
+            "id": "out",
+            "direction": "out",
+            "schema": "Task"
+          }
+        ],
+        "capabilities": [
+          "store",
+          "execute"
+        ],
+        "authorityCeiling": [
+          "store",
+          "execute"
+        ],
+        "lifecycle": "declared"
+      },
+      {
+        "id": "t1score",
+        "kind": "verifier",
+        "ports": [
+          {
+            "id": "in",
+            "direction": "in",
+            "schema": "Task"
+          },
+          {
+            "id": "out",
+            "direction": "out",
+            "schema": "Task"
+          }
+        ],
+        "capabilities": [
+          "execute"
+        ],
+        "authorityCeiling": [
+          "execute"
+        ],
+        "lifecycle": "declared"
+      },
+      {
+        "id": "t1best",
+        "kind": "artifact",
+        "ports": [
+          {
+            "id": "in",
+            "direction": "in",
+            "schema": "Task"
+          },
+          {
+            "id": "out",
+            "direction": "out",
+            "schema": "Task"
+          }
+        ],
+        "capabilities": [
+          "execute"
+        ],
+        "authorityCeiling": [
+          "execute"
+        ],
+        "lifecycle": "declared"
+      },
+      {
+        "id": "t2a1",
+        "kind": "executor",
+        "ports": [
+          {
+            "id": "in",
+            "direction": "in",
+            "schema": "Task"
+          },
+          {
+            "id": "out",
+            "direction": "out",
+            "schema": "Task"
+          }
+        ],
+        "capabilities": [
+          "execute"
+        ],
+        "authorityCeiling": [
+          "execute"
+        ],
+        "lifecycle": "declared",
+        "harness": "hermes"
+      },
+      {
+        "id": "t2a2",
+        "kind": "executor",
+        "ports": [
+          {
+            "id": "in",
+            "direction": "in",
+            "schema": "Task"
+          },
+          {
+            "id": "out",
+            "direction": "out",
+            "schema": "Task"
+          }
+        ],
+        "capabilities": [
+          "execute"
+        ],
+        "authorityCeiling": [
+          "execute"
+        ],
+        "lifecycle": "declared",
+        "harness": "hermes"
+      },
+      {
+        "id": "t2board",
+        "kind": "stateStore",
+        "ports": [
+          {
+            "id": "in",
+            "direction": "in",
+            "schema": "Task"
+          },
+          {
+            "id": "out",
+            "direction": "out",
+            "schema": "Task"
+          }
+        ],
+        "capabilities": [
+          "store",
+          "execute"
+        ],
+        "authorityCeiling": [
+          "store",
+          "execute"
+        ],
+        "lifecycle": "declared"
+      },
+      {
+        "id": "t2score",
+        "kind": "verifier",
+        "ports": [
+          {
+            "id": "in",
+            "direction": "in",
+            "schema": "Task"
+          },
+          {
+            "id": "out",
+            "direction": "out",
+            "schema": "Task"
+          }
+        ],
+        "capabilities": [
+          "execute"
+        ],
+        "authorityCeiling": [
+          "execute"
+        ],
+        "lifecycle": "declared"
+      },
+      {
+        "id": "t2best",
+        "kind": "artifact",
+        "ports": [
+          {
+            "id": "in",
+            "direction": "in",
+            "schema": "Task"
+          },
+          {
+            "id": "out",
+            "direction": "out",
+            "schema": "Task"
+          }
+        ],
+        "capabilities": [
+          "execute"
+        ],
+        "authorityCeiling": [
+          "execute"
+        ],
+        "lifecycle": "declared"
+      },
+      {
+        "id": "pick",
+        "kind": "verifier",
+        "ports": [
+          {
+            "id": "in",
+            "direction": "in",
+            "schema": "Task"
+          },
+          {
+            "id": "out",
+            "direction": "out",
+            "schema": "Task"
+          }
+        ],
+        "capabilities": [
+          "execute"
+        ],
+        "authorityCeiling": [
+          "execute"
+        ],
+        "lifecycle": "declared"
+      }
+    ],
+    "edges": [
+      {
+        "id": "e-problem-t1a1",
+        "relation": "dependency",
+        "from": "problem",
+        "to": "t1a1",
+        "fromPort": "out",
+        "toPort": "in",
+        "delivery": {
+          "order": "ordered",
+          "idempotent": true,
+          "timeoutMs": 60000,
+          "maxRetries": 0
+        },
+        "authority": {
+          "grant": [
+            "execute"
+          ],
+          "delegationDepth": 0
+        },
+        "provenance": {
+          "sourceHash": "34751ebb8103094ae2aa8dbb92569d7d9bc72601c7d76c58eda2953da1383dce"
+        }
+      },
+      {
+        "id": "e-t1a1-t1board",
+        "relation": "data",
+        "from": "t1a1",
+        "to": "t1board",
+        "fromPort": "out",
+        "toPort": "in",
+        "delivery": {
+          "order": "ordered",
+          "idempotent": true,
+          "timeoutMs": 60000,
+          "maxRetries": 0
+        },
+        "authority": {
+          "grant": [
+            "execute"
+          ],
+          "delegationDepth": 0
+        },
+        "provenance": {
+          "sourceHash": "34751ebb8103094ae2aa8dbb92569d7d9bc72601c7d76c58eda2953da1383dce"
+        }
+      },
+      {
+        "id": "e-t1board-t1a1",
+        "relation": "observation",
+        "from": "t1board",
+        "to": "t1a1",
+        "fromPort": "out",
+        "toPort": "in",
+        "delivery": {
+          "order": "ordered",
+          "idempotent": true,
+          "timeoutMs": 60000,
+          "maxRetries": 0
+        },
+        "authority": {
+          "grant": [
+            "execute"
+          ],
+          "delegationDepth": 0
+        },
+        "provenance": {
+          "sourceHash": "34751ebb8103094ae2aa8dbb92569d7d9bc72601c7d76c58eda2953da1383dce"
+        }
+      },
+      {
+        "id": "e-t1a1-t1score",
+        "relation": "verification",
+        "from": "t1a1",
+        "to": "t1score",
+        "fromPort": "out",
+        "toPort": "in",
+        "delivery": {
+          "order": "ordered",
+          "idempotent": true,
+          "timeoutMs": 60000,
+          "maxRetries": 0
+        },
+        "authority": {
+          "grant": [
+            "execute"
+          ],
+          "delegationDepth": 0
+        },
+        "provenance": {
+          "sourceHash": "34751ebb8103094ae2aa8dbb92569d7d9bc72601c7d76c58eda2953da1383dce"
+        }
+      },
+      {
+        "id": "e-t1best-t1a1",
+        "relation": "observation",
+        "from": "t1best",
+        "to": "t1a1",
+        "fromPort": "out",
+        "toPort": "in",
+        "delivery": {
+          "order": "ordered",
+          "idempotent": true,
+          "timeoutMs": 60000,
+          "maxRetries": 0
+        },
+        "authority": {
+          "grant": [
+            "execute"
+          ],
+          "delegationDepth": 0
+        },
+        "provenance": {
+          "sourceHash": "34751ebb8103094ae2aa8dbb92569d7d9bc72601c7d76c58eda2953da1383dce"
+        }
+      },
+      {
+        "id": "e-problem-t1a2",
+        "relation": "dependency",
+        "from": "problem",
+        "to": "t1a2",
+        "fromPort": "out",
+        "toPort": "in",
+        "delivery": {
+          "order": "ordered",
+          "idempotent": true,
+          "timeoutMs": 60000,
+          "maxRetries": 0
+        },
+        "authority": {
+          "grant": [
+            "execute"
+          ],
+          "delegationDepth": 0
+        },
+        "provenance": {
+          "sourceHash": "34751ebb8103094ae2aa8dbb92569d7d9bc72601c7d76c58eda2953da1383dce"
+        }
+      },
+      {
+        "id": "e-t1a2-t1board",
+        "relation": "data",
+        "from": "t1a2",
+        "to": "t1board",
+        "fromPort": "out",
+        "toPort": "in",
+        "delivery": {
+          "order": "ordered",
+          "idempotent": true,
+          "timeoutMs": 60000,
+          "maxRetries": 0
+        },
+        "authority": {
+          "grant": [
+            "execute"
+          ],
+          "delegationDepth": 0
+        },
+        "provenance": {
+          "sourceHash": "34751ebb8103094ae2aa8dbb92569d7d9bc72601c7d76c58eda2953da1383dce"
+        }
+      },
+      {
+        "id": "e-t1board-t1a2",
+        "relation": "observation",
+        "from": "t1board",
+        "to": "t1a2",
+        "fromPort": "out",
+        "toPort": "in",
+        "delivery": {
+          "order": "ordered",
+          "idempotent": true,
+          "timeoutMs": 60000,
+          "maxRetries": 0
+        },
+        "authority": {
+          "grant": [
+            "execute"
+          ],
+          "delegationDepth": 0
+        },
+        "provenance": {
+          "sourceHash": "34751ebb8103094ae2aa8dbb92569d7d9bc72601c7d76c58eda2953da1383dce"
+        }
+      },
+      {
+        "id": "e-t1a2-t1score",
+        "relation": "verification",
+        "from": "t1a2",
+        "to": "t1score",
+        "fromPort": "out",
+        "toPort": "in",
+        "delivery": {
+          "order": "ordered",
+          "idempotent": true,
+          "timeoutMs": 60000,
+          "maxRetries": 0
+        },
+        "authority": {
+          "grant": [
+            "execute"
+          ],
+          "delegationDepth": 0
+        },
+        "provenance": {
+          "sourceHash": "34751ebb8103094ae2aa8dbb92569d7d9bc72601c7d76c58eda2953da1383dce"
+        }
+      },
+      {
+        "id": "e-t1best-t1a2",
+        "relation": "observation",
+        "from": "t1best",
+        "to": "t1a2",
+        "fromPort": "out",
+        "toPort": "in",
+        "delivery": {
+          "order": "ordered",
+          "idempotent": true,
+          "timeoutMs": 60000,
+          "maxRetries": 0
+        },
+        "authority": {
+          "grant": [
+            "execute"
+          ],
+          "delegationDepth": 0
+        },
+        "provenance": {
+          "sourceHash": "34751ebb8103094ae2aa8dbb92569d7d9bc72601c7d76c58eda2953da1383dce"
+        }
+      },
+      {
+        "id": "e-t1score-t1best",
+        "relation": "artifact",
+        "from": "t1score",
+        "to": "t1best",
+        "fromPort": "out",
+        "toPort": "in",
+        "delivery": {
+          "order": "ordered",
+          "idempotent": true,
+          "timeoutMs": 60000,
+          "maxRetries": 0
+        },
+        "authority": {
+          "grant": [
+            "execute"
+          ],
+          "delegationDepth": 0
+        },
+        "provenance": {
+          "sourceHash": "34751ebb8103094ae2aa8dbb92569d7d9bc72601c7d76c58eda2953da1383dce"
+        }
+      },
+      {
+        "id": "e-t1best-pick",
+        "relation": "dependency",
+        "from": "t1best",
+        "to": "pick",
+        "fromPort": "out",
+        "toPort": "in",
+        "delivery": {
+          "order": "ordered",
+          "idempotent": true,
+          "timeoutMs": 60000,
+          "maxRetries": 0
+        },
+        "authority": {
+          "grant": [
+            "execute"
+          ],
+          "delegationDepth": 0
+        },
+        "provenance": {
+          "sourceHash": "34751ebb8103094ae2aa8dbb92569d7d9bc72601c7d76c58eda2953da1383dce"
+        }
+      },
+      {
+        "id": "e-problem-t2a1",
+        "relation": "dependency",
+        "from": "problem",
+        "to": "t2a1",
+        "fromPort": "out",
+        "toPort": "in",
+        "delivery": {
+          "order": "ordered",
+          "idempotent": true,
+          "timeoutMs": 60000,
+          "maxRetries": 0
+        },
+        "authority": {
+          "grant": [
+            "execute"
+          ],
+          "delegationDepth": 0
+        },
+        "provenance": {
+          "sourceHash": "34751ebb8103094ae2aa8dbb92569d7d9bc72601c7d76c58eda2953da1383dce"
+        }
+      },
+      {
+        "id": "e-t2a1-t2board",
+        "relation": "data",
+        "from": "t2a1",
+        "to": "t2board",
+        "fromPort": "out",
+        "toPort": "in",
+        "delivery": {
+          "order": "ordered",
+          "idempotent": true,
+          "timeoutMs": 60000,
+          "maxRetries": 0
+        },
+        "authority": {
+          "grant": [
+            "execute"
+          ],
+          "delegationDepth": 0
+        },
+        "provenance": {
+          "sourceHash": "34751ebb8103094ae2aa8dbb92569d7d9bc72601c7d76c58eda2953da1383dce"
+        }
+      },
+      {
+        "id": "e-t2board-t2a1",
+        "relation": "observation",
+        "from": "t2board",
+        "to": "t2a1",
+        "fromPort": "out",
+        "toPort": "in",
+        "delivery": {
+          "order": "ordered",
+          "idempotent": true,
+          "timeoutMs": 60000,
+          "maxRetries": 0
+        },
+        "authority": {
+          "grant": [
+            "execute"
+          ],
+          "delegationDepth": 0
+        },
+        "provenance": {
+          "sourceHash": "34751ebb8103094ae2aa8dbb92569d7d9bc72601c7d76c58eda2953da1383dce"
+        }
+      },
+      {
+        "id": "e-t2a1-t2score",
+        "relation": "verification",
+        "from": "t2a1",
+        "to": "t2score",
+        "fromPort": "out",
+        "toPort": "in",
+        "delivery": {
+          "order": "ordered",
+          "idempotent": true,
+          "timeoutMs": 60000,
+          "maxRetries": 0
+        },
+        "authority": {
+          "grant": [
+            "execute"
+          ],
+          "delegationDepth": 0
+        },
+        "provenance": {
+          "sourceHash": "34751ebb8103094ae2aa8dbb92569d7d9bc72601c7d76c58eda2953da1383dce"
+        }
+      },
+      {
+        "id": "e-t2best-t2a1",
+        "relation": "observation",
+        "from": "t2best",
+        "to": "t2a1",
+        "fromPort": "out",
+        "toPort": "in",
+        "delivery": {
+          "order": "ordered",
+          "idempotent": true,
+          "timeoutMs": 60000,
+          "maxRetries": 0
+        },
+        "authority": {
+          "grant": [
+            "execute"
+          ],
+          "delegationDepth": 0
+        },
+        "provenance": {
+          "sourceHash": "34751ebb8103094ae2aa8dbb92569d7d9bc72601c7d76c58eda2953da1383dce"
+        }
+      },
+      {
+        "id": "e-problem-t2a2",
+        "relation": "dependency",
+        "from": "problem",
+        "to": "t2a2",
+        "fromPort": "out",
+        "toPort": "in",
+        "delivery": {
+          "order": "ordered",
+          "idempotent": true,
+          "timeoutMs": 60000,
+          "maxRetries": 0
+        },
+        "authority": {
+          "grant": [
+            "execute"
+          ],
+          "delegationDepth": 0
+        },
+        "provenance": {
+          "sourceHash": "34751ebb8103094ae2aa8dbb92569d7d9bc72601c7d76c58eda2953da1383dce"
+        }
+      },
+      {
+        "id": "e-t2a2-t2board",
+        "relation": "data",
+        "from": "t2a2",
+        "to": "t2board",
+        "fromPort": "out",
+        "toPort": "in",
+        "delivery": {
+          "order": "ordered",
+          "idempotent": true,
+          "timeoutMs": 60000,
+          "maxRetries": 0
+        },
+        "authority": {
+          "grant": [
+            "execute"
+          ],
+          "delegationDepth": 0
+        },
+        "provenance": {
+          "sourceHash": "34751ebb8103094ae2aa8dbb92569d7d9bc72601c7d76c58eda2953da1383dce"
+        }
+      },
+      {
+        "id": "e-t2board-t2a2",
+        "relation": "observation",
+        "from": "t2board",
+        "to": "t2a2",
+        "fromPort": "out",
+        "toPort": "in",
+        "delivery": {
+          "order": "ordered",
+          "idempotent": true,
+          "timeoutMs": 60000,
+          "maxRetries": 0
+        },
+        "authority": {
+          "grant": [
+            "execute"
+          ],
+          "delegationDepth": 0
+        },
+        "provenance": {
+          "sourceHash": "34751ebb8103094ae2aa8dbb92569d7d9bc72601c7d76c58eda2953da1383dce"
+        }
+      },
+      {
+        "id": "e-t2a2-t2score",
+        "relation": "verification",
+        "from": "t2a2",
+        "to": "t2score",
+        "fromPort": "out",
+        "toPort": "in",
+        "delivery": {
+          "order": "ordered",
+          "idempotent": true,
+          "timeoutMs": 60000,
+          "maxRetries": 0
+        },
+        "authority": {
+          "grant": [
+            "execute"
+          ],
+          "delegationDepth": 0
+        },
+        "provenance": {
+          "sourceHash": "34751ebb8103094ae2aa8dbb92569d7d9bc72601c7d76c58eda2953da1383dce"
+        }
+      },
+      {
+        "id": "e-t2best-t2a2",
+        "relation": "observation",
+        "from": "t2best",
+        "to": "t2a2",
+        "fromPort": "out",
+        "toPort": "in",
+        "delivery": {
+          "order": "ordered",
+          "idempotent": true,
+          "timeoutMs": 60000,
+          "maxRetries": 0
+        },
+        "authority": {
+          "grant": [
+            "execute"
+          ],
+          "delegationDepth": 0
+        },
+        "provenance": {
+          "sourceHash": "34751ebb8103094ae2aa8dbb92569d7d9bc72601c7d76c58eda2953da1383dce"
+        }
+      },
+      {
+        "id": "e-t2score-t2best",
+        "relation": "artifact",
+        "from": "t2score",
+        "to": "t2best",
+        "fromPort": "out",
+        "toPort": "in",
+        "delivery": {
+          "order": "ordered",
+          "idempotent": true,
+          "timeoutMs": 60000,
+          "maxRetries": 0
+        },
+        "authority": {
+          "grant": [
+            "execute"
+          ],
+          "delegationDepth": 0
+        },
+        "provenance": {
+          "sourceHash": "34751ebb8103094ae2aa8dbb92569d7d9bc72601c7d76c58eda2953da1383dce"
+        }
+      },
+      {
+        "id": "e-t2best-pick",
+        "relation": "dependency",
+        "from": "t2best",
+        "to": "pick",
+        "fromPort": "out",
+        "toPort": "in",
+        "delivery": {
+          "order": "ordered",
+          "idempotent": true,
+          "timeoutMs": 60000,
+          "maxRetries": 0
+        },
+        "authority": {
+          "grant": [
+            "execute"
+          ],
+          "delegationDepth": 0
+        },
+        "provenance": {
+          "sourceHash": "34751ebb8103094ae2aa8dbb92569d7d9bc72601c7d76c58eda2953da1383dce"
+        }
+      },
+      {
+        "id": "e-pick-t1a1",
+        "relation": "observation",
+        "from": "pick",
+        "to": "t1a1",
+        "fromPort": "out",
+        "toPort": "in",
+        "delivery": {
+          "order": "ordered",
+          "idempotent": true,
+          "timeoutMs": 60000,
+          "maxRetries": 0
+        },
+        "authority": {
+          "grant": [
+            "execute"
+          ],
+          "delegationDepth": 0
+        },
+        "provenance": {
+          "sourceHash": "34751ebb8103094ae2aa8dbb92569d7d9bc72601c7d76c58eda2953da1383dce"
+        }
+      }
+    ]
+  },
+  "policies": {
+    "kinds": [
+      "fanout",
+      "reducer",
+      "retry"
+    ],
+    "fanIn": "reducer",
+    "reducer": "pick",
+    "dynamic": {
+      "allowed": true,
+      "maxChildren": 4,
+      "maxDepth": 3
+    },
+    "isolation": {
+      "groups": {
+        "team1": [
+          "t1a1",
+          "t1a2",
+          "t1board",
+          "t1score",
+          "t1best"
+        ],
+        "team2": [
+          "t2a1",
+          "t2a2",
+          "t2board",
+          "t2score",
+          "t2best"
+        ]
+      }
+    }
+  },
+  "constraints": {
+    "budgets": {
+      "children": 12
+    },
+    "termination": {
+      "on": "pick.succeeded"
+    }
+  },
+  "provenance": {
+    "source": "profiles/parallel-search.md",
+    "sourceHash": "34751ebb8103094ae2aa8dbb92569d7d9bc72601c7d76c58eda2953da1383dce"
+  }
+}
